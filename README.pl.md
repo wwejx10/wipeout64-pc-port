@@ -11,7 +11,7 @@ Port **Wipeout 64 (USA, Rev 00)** na PC zbudowany na [N64Recomp](https://github.
 ## Budowa (skrót)
 1. Sklonuj to repozytorium oraz obok, w `port/`, `Zelda64Recomp` wraz z podmodułami (dostarcza `lib/rt64` i `lib/N64ModernRuntime`).
 2. Umieść ROM jako `baserom.z64` w katalogu głównym.
-3. Zbuduj [N64Recomp](https://github.com/N64Recomp/N64Recomp) (nowa wersja z obsługą `[[patches.hook]]`) i umieść `N64Recomp.exe` oraz `RSPRecomp.exe` w `tools/` (albo ustaw `N64RECOMP` / `RSPRECOMP`). Potem w WSL: `bash recomp.sh` (generuje `RecompiledFuncs/`; nie commituj go).
+3. Zbuduj narzędzia rekompilacji ze źródeł dołączonych do Zelda64Recomp: uruchom `build_tools.bat` w głównym folderze repozytorium (wymaga Visual Studio Build Tools z C++, CMake i Ninja). Skrypt umieści `N64Recomp.exe` i `RSPRecomp.exe` w `tools/` (albo ustaw `N64RECOMP` / `RSPRECOMP`). Potem w WSL: `bash recomp.sh` (generuje `RecompiledFuncs/`; nie commituj go).
 4. Windows (PowerShell, z `port\Wipeout64Recomp`): `.\build_clean.bat --recomp` – pełna budowa silnika, launchera i modułu gry.
 5. Uruchom `Wipeout64Launcher.exe`.
 

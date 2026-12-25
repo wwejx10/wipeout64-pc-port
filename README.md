@@ -13,7 +13,7 @@ Polish version: [README.pl.md](README.pl.md). Research notes: [docs/](docs/00_ST
 ## Building (overview)
 1. Clone this repository and, next to it under `port/`, `Zelda64Recomp` with its submodules (it provides `lib/rt64` and `lib/N64ModernRuntime`).
 2. Put your ROM as `baserom.z64` in the repository root.
-3. Build [N64Recomp](https://github.com/N64Recomp/N64Recomp) (recent version with `[[patches.hook]]` support) and put `N64Recomp.exe` and `RSPRecomp.exe` into `tools/` (or set `N64RECOMP` / `RSPRECOMP`). Then, in WSL: `bash recomp.sh` (generates `RecompiledFuncs/` from the ROM; never commit it).
+3. Build the recompiler tools from the sources that come with Zelda64Recomp: run `build_tools.bat` in the repository root (needs Visual Studio Build Tools with C++, CMake and Ninja). It puts `N64Recomp.exe` and `RSPRecomp.exe` into `tools/` (alternatively set `N64RECOMP` / `RSPRECOMP`). Then, in WSL: `bash recomp.sh` (generates `RecompiledFuncs/` from the ROM; never commit it).
 4. Windows (PowerShell, from `port\Wipeout64Recomp`): `.\build_clean.bat --recomp` – full build of the engine, the launcher and the game module (`wipeout64_game.dll`). Details: [port/Wipeout64Recomp/README.md](port/Wipeout64Recomp/README.md).
 5. Run `Wipeout64Launcher.exe`.
 
