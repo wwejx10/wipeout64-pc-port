@@ -1,0 +1,870 @@
+--- a/src/d3d12/rt64_d3d12.cpp
++++ b/src/d3d12/rt64_d3d12.cpp
+@@ -2,6 +2,7 @@
+ // RT64
+ //
+ 
++#include <cstdio>
+ #include "rt64_d3d12.h"
+ 
+ #include <unordered_set>
+@@ -1272,7 +1273,9 @@
+     }
+ 
+     bool D3D12SwapChain::present(uint32_t textureIndex, RenderCommandSemaphore **waitSemaphores, uint32_t waitSemaphoreCount) {
+-        UINT syncInterval = vsyncEnabled ? 1 : 0;
++        // W64 test: plik novsync.txt obok exe wylacza synchronizacje pionowa (diagnostyka nierownego tempa klatek).
++        static const bool w64NoVsync = [] { FILE *f = std::fopen("novsync.txt", "rb"); if (f) { std::fclose(f); return true; } return false; }();
++        UINT syncInterval = (vsyncEnabled && !w64NoVsync) ? 1 : 0;
+         HRESULT res = d3d->Present(syncInterval, 0);
+         return SUCCEEDED(res);
+     }
+--- a/src/gbi/rt64_gbi.cpp
++++ b/src/gbi/rt64_gbi.cpp
+@@ -128,10 +128,10 @@
+     const GBIInstance   F3DZEX2_NON_FIFO_2_06H    = { "F3DZEX2.NoN.fifo 2.06H",                    GBIUCode::F3DZEX2,     { false,  true,   false,  false,  false } };
+     const GBIInstance   F3DZEX2_NON_FIFO_2_08I    = { "F3DZEX2.NoN.fifo 2.08I",                    GBIUCode::F3DZEX2,     { false,  true,   false,  false,  true  } };
+     const GBIInstance   F3DZEX2_NON_FIFO_2_08J    = { "F3DZEX2.NoN.fifo 2.08J",                    GBIUCode::F3DZEX2,     { false,  true,   false,  false,  true  } };
+-    const GBIInstance   S2D                       = { "2.0H, 02-12-97 (S2D)",                      GBIUCode::Unknown,     { false,  false,  false,  false,  false } }; // Needs confirmation.
+-    const GBIInstance   S2D_A                     = { "2.0H, 02-12-97 (S2D Variant)",              GBIUCode::Unknown,     { false,  false,  false,  false,  false } }; // Needs confirmation.
+-    const GBIInstance   S2D_FIFO                  = { "2.0H, 02-12-97 (S2D.fifo)",                 GBIUCode::Unknown,     { false,  false,  false,  false,  false } }; // Needs confirmation.
+-    const GBIInstance   S2D_FIFO_A                = { "2.0H, 02-12-97 (S2D.fifo Variant)",         GBIUCode::Unknown,     { false,  false,  false,  false,  false } }; // Needs confirmation.
++    const GBIInstance   S2D                       = { "2.0H, 02-12-97 (S2D)",                      GBIUCode::S2D,     { false,  false,  false,  false,  false } }; // Needs confirmation.
++    const GBIInstance   S2D_A                     = { "2.0H, 02-12-97 (S2D Variant)",              GBIUCode::S2D,     { false,  false,  false,  false,  false } }; // Needs confirmation.
++    const GBIInstance   S2D_FIFO                  = { "2.0H, 02-12-97 (S2D.fifo)",                 GBIUCode::S2D,     { false,  false,  false,  false,  false } }; // Needs confirmation.
++    const GBIInstance   S2D_FIFO_A                = { "2.0H, 02-12-97 (S2D.fifo Variant)",         GBIUCode::S2D,     { false,  false,  false,  false,  false } }; // Needs confirmation.
+     const GBIInstance   S2DEX_1_03                = { "S2DEX 1.03",                                GBIUCode::S2DEX,       { false,  false,  false,  false,  false } }; // Needs confirmation.
+     const GBIInstance   S2DEX_1_05                = { "S2DEX 1.05",                                GBIUCode::S2DEX,       { false,  false,  false,  false,  false } }; // Needs confirmation.
+     const GBIInstance   S2DEX_1_06                = { "S2DEX 1.06",                                GBIUCode::S2DEX,       { false,  false,  false,  false,  false } }; // Needs confirmation.
+@@ -145,10 +145,10 @@
+     const GBIInstance   S2DEX2_XBUS_2_06          = { "S2DEX2.xbus 2.06",                          GBIUCode::S2DEX2,      { false,  false,  false,  false,  false } }; // Needs confirmation.
+     const GBIInstance   S2DEX2_XBUS_2_08          = { "S2DEX2.xbus 2.08",                          GBIUCode::S2DEX2,      { false,  false,  false,  false,  false } }; // Needs confirmation.
+     const GBIInstance   L3D_BC                    = { "2.0D, 04-01-96 (L3D Blast Corps)",          GBIUCode::Unknown,     { false,  false,  false,  false,  false } }; // Needs confirmation.
+-    const GBIInstance   L3DEX_1_00                = { "L3DEX 1.00",                                GBIUCode::Unknown,     { false,  false,  false,  false,  false } }; // Needs confirmation.
+-    const GBIInstance   L3DEX_1_21                = { "L3DEX 1.21",                                GBIUCode::Unknown,     { false,  false,  false,  false,  false } }; // Needs confirmation.
+-    const GBIInstance   L3DEX_1_23                = { "L3DEX 1.23",                                GBIUCode::Unknown,     { false,  false,  false,  false,  false } }; // Needs confirmation.
+-    const GBIInstance   L3DEX_1_23_A              = { "L3DEX 1.23 (Variant)",                      GBIUCode::Unknown,     { false,  false,  false,  false,  false } }; // Needs confirmation.
++    const GBIInstance   L3DEX_1_00                = { "L3DEX 1.00",                                GBIUCode::F3DEX ,     { false,  false,  false,  false,  false } }; // Needs confirmation.
++    const GBIInstance   L3DEX_1_21                = { "L3DEX 1.21",                                GBIUCode::F3DEX ,     { false,  false,  false,  false,  false } }; // Needs confirmation.
++    const GBIInstance   L3DEX_1_23                = { "L3DEX 1.23",                                GBIUCode::F3DEX ,     { false,  false,  false,  false,  false } }; // Needs confirmation.
++    const GBIInstance   L3DEX_1_23_A              = { "L3DEX 1.23 (Variant)",                      GBIUCode::F3DEX ,     { false,  false,  false,  false,  false } }; // Needs confirmation.
+     const GBIInstance   L3DEX2_FIFO_2_05          = { "L3DEX2.fifo 2.05",                          GBIUCode::L3DEX2,      { false,  false,  false,  false,  false } }; // Needs confirmation.
+     const GBIInstance   L3DEX2_FIFO_ACCLAIM       = { "L3DEX2.fifo 2.05 (Acclaim)",                GBIUCode::Unknown,     { false,  false,  false,  false,  false } }; // Needs confirmation.
+     const GBIInstance   L3DEX2_FIFO_2_08          = { "L3DEX2.fifo 2.08",                          GBIUCode::L3DEX2,      { false,  false,  false,  false,  false } }; // Needs confirmation.
+@@ -499,6 +499,14 @@
+             case GBIUCode::L3DEX2:
+                 GBI_L3DEX2::setup(&gbi);
+                 break;
++            case GBIUCode::S2D:
++                // W64 S2D: stary mikrokod Sprite2D (2.0H). Wspolne komendy jak w F3D,
++                // komendy sprite'ow (0x09, 0xBD, 0xBE) rysowane przez s2dBase/s2dDraw/s2dScaleFlip.
++                GBI_F3D::setup(&gbi);
++                gbi.map[0x09] = &GBI_EXTENDED::s2dBase;
++                gbi.map[0xBD] = &GBI_EXTENDED::s2dDraw;
++                gbi.map[0xBE] = &GBI_EXTENDED::s2dScaleFlip;
++                break;
+             default:
+                 assert(false && "Unknown UCode.");
+                 break;
+--- a/src/gbi/rt64_gbi.h
++++ b/src/gbi/rt64_gbi.h
+@@ -28,6 +28,7 @@
+         S2DEX,
+         S2DEX2,
+         L3DEX2,
++        S2D,
+         Count
+     };
+ 
+--- a/src/gbi/rt64_gbi_extended.cpp
++++ b/src/gbi/rt64_gbi_extended.cpp
+@@ -4,7 +4,17 @@
+ 
+ #include "rt64_gbi_extended.h"
+ 
++#include <algorithm>
++#include <chrono>
++#include <cstdio>
++#include <string>
++#include <unordered_set>
++#include <vector>
++
+ #include "../include/rt64_extended_gbi.h"
++
++// W64: znacznik czasu (ms, steady_clock) ustawiany przez hak gry, gdy otwarty jest menedzer pamieci (silnik: main.cpp, w64_cheat(100)).
++extern "C" volatile long long w64_pak_screen_ms;
+ 
+ namespace RT64 {
+     namespace GBI_EXTENDED {
+@@ -295,6 +305,243 @@
+             const uint8_t nearClipping = (*dl)->p1(0, 1);
+             state->rsp->setNoN(!nearClipping);
+         }
++
++        // W64: obsluga mikrokodu Sprite2D (komendy 0x09, 0xBE, 0xBD).
++        struct W64S2DState {
++            uint32_t w[6] = {};
++            bool valid = false;
++            uint32_t scaleX = 0x400;
++            uint32_t scaleY = 0x400;
++            uint8_t flipX = 0;
++            uint8_t flipY = 0;
++        };
++
++        static thread_local W64S2DState w64S2D;
++
++        void s2dBase(State *state, DisplayList **dl) {
++            const uint32_t address = (*dl)->w1 & 0x3FFFFFF;
++            const uint32_t *src = reinterpret_cast<const uint32_t *>(state->fromRDRAM(address));
++            for (int i = 0; i < 6; i++) {
++                w64S2D.w[i] = src[i];
++            }
++
++            w64S2D.valid = true;
++        }
++
++        void s2dScaleFlip(State *state, DisplayList **dl) {
++            w64S2D.flipX = (*dl)->p0(8, 8);
++            w64S2D.flipY = (*dl)->p0(0, 8);
++            w64S2D.scaleX = (*dl)->p1(16, 16);
++            w64S2D.scaleY = (*dl)->p1(0, 16);
++        }
++
++        // W64: podpowiedz na ekranie menedzera pamieci - sekwencja strzalek kodu z launchera (gora gora dol dol lewo prawo lewo prawo),
++        // rysowana prostokatami (kolor prymitywu) w dolnej czesci ekranu. Aktywna tylko gdy gra niedawno wywolala funkcje menedzera.
++        static void w64DrawPakArrows(State *state) {
++            const long long now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
++            const long long stamp = w64_pak_screen_ms;
++            if ((stamp == 0) || ((now - stamp) > 300)) {
++                return;
++            }
++
++            static long long lastDraw = 0;
++            if ((now - lastDraw) < 5) {
++                return; // raz na klatke
++            }
++
++            lastDraw = now;
++            static const char *const kUp[8] = { "...#...", "..###..", ".#####.", "#######", "..###..", "..###..", "..###..", "..###.." };
++            static const char *const kDown[8] = { "..###..", "..###..", "..###..", "..###..", "#######", ".#####.", "..###..", "...#..." };
++            static const char *const kLeft[7] = { "...#....", "..##....", ".#######", "########", ".#######", "..##....", "...#...." };
++            static const char *const kRight[7] = { "....#...", "....##..", "#######.", "########", "#######.", "....##..", "....#..." };
++            static const int kSeq[8] = { 0, 0, 1, 1, 2, 3, 2, 3 };
++
++            const interop::ColorCombiner savedCombiner = state->rdp->colorCombinerStack[state->rdp->colorCombinerStackSize - 1];
++            const hlslpp::float4 savedPrim = state->rdp->primColorStack[state->rdp->primColorStackSize - 1];
++            const hlslpp::float2 savedLod = state->rdp->primLODStack[state->rdp->primColorStackSize - 1];
++            state->rdp->setCombine((static_cast<uint64_t>(0xFFFDF6FBU) << 32) | 0xFCFFFFFFULL);
++            state->rdp->setPrimColor(0, 0, 0xFFE800FFU);
++
++            const int32_t pitch = 14 * 4;
++            const int32_t x0 = (1280 - (8 * pitch - 4 * 4)) / 2;
++            const int32_t y0 = 884;
++            for (int a = 0; a < 8; a++) {
++                const char *const *rows = (kSeq[a] == 0) ? kUp : ((kSeq[a] == 1) ? kDown : ((kSeq[a] == 2) ? kLeft : kRight));
++                const int32_t rowCount = (kSeq[a] < 2) ? 8 : 7;
++                const int32_t cw = (kSeq[a] < 2) ? 7 : 8;
++                const int32_t ax = x0 + a * pitch + (((kSeq[a] < 2) ? 8 : 8) - cw) * 2;
++                for (int32_t r = 0; r < rowCount; r++) {
++                    int32_t c = 0;
++                    while (c < cw) {
++                        if (rows[r][c] != '#') {
++                            c++;
++                            continue;
++                        }
++
++                        int32_t e = c;
++                        while ((e < cw) && (rows[r][e] == '#')) {
++                            e++;
++                        }
++
++                        state->rdp->drawTexRect(ax + c * 4, y0 + r * 4, ax + e * 4, y0 + (r + 1) * 4, 0, 0, 0, 1024, 1024, false);
++                        c = e;
++                    }
++                }
++            }
++
++            state->rdp->setCombine((static_cast<uint64_t>(savedCombiner.H) << 32) | static_cast<uint64_t>(savedCombiner.L));
++            state->rdp->primColorStack[state->rdp->primColorStackSize - 1] = savedPrim;
++            state->rdp->primLODStack[state->rdp->primColorStackSize - 1] = savedLod;
++            state->updateDrawStatusAttribute(DrawAttribute::PrimColor);
++        }
++
++        void s2dDraw(State *state, DisplayList **dl) {
++            if (!w64S2D.valid) {
++                return;
++            }
++
++            const uint32_t *w = w64S2D.w;
++            const int32_t px = static_cast<int16_t>((*dl)->p1(16, 16));
++            const int32_t py = static_cast<int16_t>((*dl)->p1(0, 16));
++            const uint32_t imageAddress = w[0] & 0x3FFFFFF;
++            const uint32_t tlutAddress = w[1] & 0x3FFFFFF;
++            const int32_t stride = static_cast<int16_t>(w[2] >> 16);
++            const int32_t width = static_cast<int16_t>(w[2] & 0xFFFF);
++            const int32_t height = static_cast<int16_t>(w[3] >> 16);
++            const uint8_t fmt = (w[3] >> 8) & 0xFF;
++            const uint8_t siz = w[3] & 0xFF;
++            const int32_t offsetS = static_cast<int16_t>(w[4] >> 16);
++            const int32_t offsetT = static_cast<int16_t>(w[4] & 0xFFFF);
++            if ((width <= 0) || (height <= 0) || (siz > 3) || (fmt > 4) || (stride <= 0)) {
++                return;
++            }
++
++            const bool isBg = (width == 32) && (height == 30) && (fmt == 2) && (siz == 0);
++
++            const uint32_t scaleX = (w64S2D.scaleX != 0) ? w64S2D.scaleX : 0x400;
++            const uint32_t scaleY = (w64S2D.scaleY != 0) ? w64S2D.scaleY : 0x400;
++            const bool isCI = (fmt == 2);
++
++            w64DrawPakArrows(state);
++
++            // Tryb TLUT wlaczany na czas rysowania (przywracany na koncu).
++            const uint32_t savedH = state->rdp->otherMode.H;
++            const uint32_t savedL = state->rdp->otherMode.L;
++            const uint32_t spriteH = isCI ? ((savedH & ~(3U << 14)) | (2U << 14)) : (savedH & ~(3U << 14));
++            state->rdp->setOtherMode(spriteH, savedL);
++            // N64: glebia prymitywu 0xFFFF przechodzi test z wyczyszczonym buforem (porownanie <=). RT64 uzywa < , wiec cofamy ja o minimum.
++            const bool w64ZPrimCmp = ((savedL & 0x10U) != 0U) && ((savedL & 0x4U) != 0U);
++            if (w64ZPrimCmp) {
++                state->rdp->setPrimDepth(0x7FFEU, 0U);
++            }
++
++            // Paleta (tylko dla formatu CI).
++            if (isCI) {
++                const int32_t count = (siz == 0) ? 16 : 256;
++                state->rdp->setTextureImage(0, 2, 1, tlutAddress);
++                state->rdp->setTile(7, 0, 0, 0, 256, 0, 0, 0, 0, 0, 0, 0);
++                state->rdp->loadTLUT(7, 0, 0, (count - 1) << 2, 0);
++            }
++
++            // Wiersze w jednym kawalku, tak aby zmiescic sie w TMEM (4 KB, 2 KB dla CI z paleta).
++            // W64: 4-bitowy obraz ladujemy od parzystego teksela (ladowanie bajtami); nieparzysty offsetS to dodatkowa kolumna po lewej.
++            const int32_t w64Ex = (siz == 0) ? (offsetS & 1) : 0;
++            const int32_t rowBytes = (((((width + w64Ex) * (4 << siz)) + 7) / 8) + 7) & ~7;
++            const int32_t tmemBytes = isCI ? 2048 : 4096;
++            const int32_t fullMaxRows = std::max(1, tmemBytes / std::max(rowBytes, 8));
++            // Gdy obraz nie miesci sie w TMEM i jest dzielony na kawalki, kazdy kawalek dostaje po jednym dodatkowym wierszu
++            // od strony sasiada, zeby filtr dwuliniowy na styku kawalkow nie ciagnal brzegu (widoczna pozioma linia).
++            const bool w64Split = (height > fullMaxRows) && (fullMaxRows > 2);
++            const int32_t maxRows = w64Split ? (fullMaxRows - 2) : fullMaxRows;
++            const int32_t line = (rowBytes / 8);
++            for (int32_t row = 0; row < height; row += maxRows) {
++                const int32_t rows = std::min(maxRows, height - row);
++                const int32_t padTop = (w64Split && (row > 0)) ? 1 : 0;
++                const int32_t padBot = (w64Split && ((row + rows) < height)) ? 1 : 0;
++                const int32_t loadRow = row - padTop;
++                const int32_t loadRows = rows + padTop + padBot;
++                if (siz == 0) {
++                    // 4 bity: ladowanie jako obraz 8-bitowy o polowie szerokosci.
++                    state->rdp->setTextureImage(fmt, 1, stride >> 1, imageAddress);
++                    state->rdp->setTile(7, fmt, 1, line, 0, 0, 0, 0, 0, 0, 0, 0);
++                    state->rdp->loadTile(7, (offsetS - w64Ex) << 1, (offsetT + loadRow) << 2, (offsetS + width - 1) << 1, (offsetT + loadRow + loadRows - 1) << 2);
++                }
++                else {
++                    state->rdp->setTextureImage(fmt, siz, stride, imageAddress);
++                    state->rdp->setTile(7, fmt, siz, line, 0, 0, 0, 0, 0, 0, 0, 0);
++                    state->rdp->loadTile(7, offsetS << 2, (offsetT + loadRow) << 2, (offsetS + width - 1) << 2, (offsetT + loadRow + loadRows - 1) << 2);
++                }
++
++                state->rdp->setTile(0, fmt, siz, line, 0, 0, 2, 2, 0, 0, 0, 0);
++                // uls kafla = 0: w RT64 probka to (s - uls), wiec przesuniecie o w64Ex robimy tylko w uls prostokata.
++                state->rdp->setTileSize(0, 0, 0, (width - 1 + w64Ex) << 2, (loadRows - 1) << 2);
++
++                const int32_t ulx = px;
++                const int32_t screenRow = w64S2D.flipY ? (static_cast<int32_t>(height) - row - rows) : row;
++                const int32_t uly = py + static_cast<int32_t>((static_cast<int64_t>(screenRow) * 4 * 1024) / scaleY);
++                const int32_t lrx = ulx + static_cast<int32_t>((static_cast<int64_t>(width) * 4 * 1024) / scaleX);
++                const int32_t lry = py + static_cast<int32_t>((static_cast<int64_t>(screenRow + rows) * 4 * 1024) / scaleY);
++                int16_t dsdx = static_cast<int16_t>(std::min<uint32_t>(scaleX, 0x7FFFU));
++                int16_t dtdy = static_cast<int16_t>(std::min<uint32_t>(scaleY, 0x7FFFU));
++                int16_t uls = static_cast<int16_t>((w64Ex << 5) + (w64Ex ? 10 : 0)); // +10: ok. 0.3 texela, zeby filtr nie lapal kolumny -1
++                int16_t ult = static_cast<int16_t>(padTop << 5);
++                if (w64S2D.flipX) {
++                    dsdx = -dsdx;
++                    uls = static_cast<int16_t>((width - 1 + w64Ex) << 5);
++                }
++
++                if (w64S2D.flipY) {
++                    dtdy = -dtdy;
++                    ult = static_cast<int16_t>((rows - 1 + padTop) << 5);
++                }
++
++                // W64: kafelki tla ekranu tytulowego (32x30) przy dolnej krawedzi maja w ostatnim wierszu kolorowa linie (artefakt).
++                // Probkujemy 29 z 30 wierszy, kafelek rozciaga sie o ok. 1 px.
++                if (!w64S2D.flipY && (width == 32) && (height == 30) && (rows == 30) && (padTop == 0) && (lry >= 950)) {
++                    dtdy = static_cast<int16_t>((static_cast<int32_t>(dtdy) * 29) / 30);
++                }
++
++                if (!isBg && ((lrx - ulx) >= 1120) && ((lry - uly) >= 760) && ((ulx > 0) || (uly > 0))) {
++                    // Sprite zakrywajacy (prawie) caly widok gry, np. blysk wybuchu: rysujemy go na calym ekranie, rowniez w widescreen.
++                    ExtendedAlignment wideAlignment;
++                    wideAlignment.leftOrigin = G_EX_ORIGIN_LEFT;
++                    wideAlignment.rightOrigin = G_EX_ORIGIN_RIGHT;
++                    wideAlignment.leftOffset = -ulx;
++                    wideAlignment.topOffset = -uly;
++                    wideAlignment.rightOffset = -lrx + 32; // + zapas 8 px na zaokraglenia przy prawej krawedzi okna
++                    wideAlignment.bottomOffset = 959 - lry;
++
++                    // Scissor tez musi siegac bokow okna (zwykly scissor 4:3 przycina rysowany prostokat do srodka ekranu).
++                    FixedRect &topScissor = state->rdp->scissorRectStack[state->rdp->scissorStackSize - 1];
++                    const FixedRect savedScissor = topScissor;
++                    const uint16_t savedLeftOrigin = state->rdp->extended.scissorLeftOrigin;
++                    const uint16_t savedRightOrigin = state->rdp->extended.scissorRightOrigin;
++                    topScissor.ulx = 0;
++                    topScissor.uly = 0;
++                    topScissor.lrx = 1284; // +1 px zapasu; wieksza wartosc rozciaga caly obraz (scissor wchodzi w obszar klatki)
++                    topScissor.lry = 960;
++                    state->rdp->extended.scissorLeftOrigin = G_EX_ORIGIN_LEFT;
++                    state->rdp->extended.scissorRightOrigin = G_EX_ORIGIN_RIGHT;
++                    state->updateDrawStatusAttribute(DrawAttribute::Scissor);
++
++                    state->rdp->drawTexRect(ulx, uly, lrx, lry, 0, uls, ult, dsdx, dtdy, false, wideAlignment);
++
++                    topScissor = savedScissor;
++                    state->rdp->extended.scissorLeftOrigin = savedLeftOrigin;
++                    state->rdp->extended.scissorRightOrigin = savedRightOrigin;
++                    state->updateDrawStatusAttribute(DrawAttribute::Scissor);
++                }
++                else {
++                    state->rdp->drawTexRect(ulx, uly, lrx, lry, 0, uls, ult, dsdx, dtdy, false);
++                }
++            }
++
++            if (w64ZPrimCmp) {
++                state->rdp->setPrimDepth(0x7FFFU, 0U);
++            }
++            state->rdp->setOtherMode(savedH, savedL);
++        }
++
+ 
+         void noOpHook(State *state, DisplayList **dl) {
+             uint32_t magicNumber = (*dl)->p0(0, 24);
+--- a/src/gbi/rt64_gbi_extended.h
++++ b/src/gbi/rt64_gbi_extended.h
+@@ -12,6 +12,9 @@
+     namespace GBI_EXTENDED {
+         void initialize();
+         void noOpHook(State *state, DisplayList **dl);
++        void s2dBase(State *state, DisplayList **dl);
++        void s2dScaleFlip(State *state, DisplayList **dl);
++        void s2dDraw(State *state, DisplayList **dl);
+         void extendedOp(State *state, DisplayList **dl);
+     };
+ };
+--- a/src/gbi/rt64_gbi_f3dex.cpp
++++ b/src/gbi/rt64_gbi_f3dex.cpp
+@@ -30,6 +30,12 @@
+         }
+         
+         void quad(State *state, DisplayList **dl) {
++            // W64: w tym porcie 0xB5 to G_LINE3D (L3DEX 1.x): w1 = v0*2<<16 | v1*2<<8 | szerokosc. Starszy bajt jest wtedy zawsze 0.
++            if ((*dl)->p1(24, 8) == 0) {
++                state->rsp->drawLine((*dl)->p1(17, 7), (*dl)->p1(9, 7), (*dl)->p1(0, 8));
++                return;
++            }
++
+             uint8_t a = (*dl)->p1(25, 7);
+             uint8_t b = (*dl)->p1(17, 7);
+             uint8_t c = (*dl)->p1(9, 7);
+--- a/src/hle/rt64_game_frame.cpp
++++ b/src/hle/rt64_game_frame.cpp
+@@ -8,6 +8,7 @@
+ #include "rt64_workload_queue.h"
+ 
+ #include "xxHash/xxh3.h"
++#include <cstdio>
+ 
+ namespace RT64 {
+     // GameFrame
+@@ -247,6 +248,11 @@
+         prevScreenPos = (fabs(prevScreenPos.w) < 1e-6f) ? prevScreenPos : prevScreenPos / prevScreenPos.w;
+         curScreenPos = (fabs(curScreenPos.w) < 1e-6f) ? curScreenPos : curScreenPos / curScreenPos.w;
+         matchResult.screenSpaceDifference = hlslpp::length(curScreenPos.xyz - prevScreenPos.xyz);
++
++        // W64: za duzy skok na ekranie to nie ten sam obiekt (inny widok/gracz, ciecie kamery) - nie interpoluj.
++        if (matchResult.screenSpaceDifference > 0.6f) {
++            return matchResult;
++        }
+         
+         matchResult.valid = true;
+         return matchResult;
+@@ -519,7 +525,8 @@
+                 const GameCall &prevCall = prevProj.gameCalls[prevIt->second.callIndex];
+                 const uint32_t curWorldMatrixCount = (curCall.callDesc.maxWorldMatrix - curCall.callDesc.minWorldMatrix) + 1;
+                 const uint32_t prevWorldMatrixCount = (prevCall.callDesc.maxWorldMatrix - prevCall.callDesc.minWorldMatrix) + 1;
+-                if ((curWorldMatrixCount == prevWorldMatrixCount) && curIt.second.doTransformMatching && prevIt->second.doTransformMatching) {
++                const bool w64SameView = (curIt.second.sceneProjIndex == prevIt->second.sceneProjIndex);
++                if ((curWorldMatrixCount == prevWorldMatrixCount) && w64SameView && curIt.second.doTransformMatching && prevIt->second.doTransformMatching) {
+                     for (uint32_t w = 0; w < curWorldMatrixCount; w++) {
+                         const uint32_t curWorldMatrix = curCall.callDesc.minWorldMatrix + w;
+                         const uint32_t curGroupIndex = curWorkload.drawData.worldTransformGroups[curWorldMatrix];
+--- a/src/hle/rt64_interpreter.cpp
++++ b/src/hle/rt64_interpreter.cpp
+@@ -1,3 +1,4 @@
++#include <cstdio>
+ //
+ // RT64
+ //
+--- a/src/hle/rt64_projection.cpp
++++ b/src/hle/rt64_projection.cpp
+@@ -10,6 +10,7 @@
+     void Projection::reset() {
+         type = Type::None;
+         used = false;
++        w64Sky = false;
+         gameCallCount = 0;
+         pointLightCount = 0;
+         transformsIndex = 0;
+--- a/src/hle/rt64_projection.h
++++ b/src/hle/rt64_projection.h
+@@ -28,6 +28,7 @@
+         uint32_t pointLightCount;
+         FixedRect scissorRect;
+         bool used;
++        bool w64Sky; // w64: projekcja tla/nieba (Wipeout 64) - patrz rt64_projection_processor.cpp
+ 
+         void reset();
+         void addGameCall(const GameCall &gameCall);
+--- a/src/hle/rt64_rdp.cpp
++++ b/src/hle/rt64_rdp.cpp
+@@ -2,6 +2,7 @@
+ // RT64
+ //
+ 
++#include <cstdio>
+ #include "rt64_rdp.h"
+ 
+ #include <cassert>
+@@ -120,6 +121,11 @@
+             state->flush();
+             state->submitFramebufferPair(colorImage.changed ? FramebufferPair::FlushReason::ColorImageChanged : FramebufferPair::FlushReason::DepthImageChanged);
+ 
++            // Wipeout 64: poczatek rysowania do drugiego bufora ekranu oznacza koniec poprzedniej klatki.
++            if (state->mergeOpen && (state->mergeFrameFb != 0) && (colorImage.address != state->mergeFrameFb) && state->isKnownFrameBuffer(colorImage.address)) {
++                state->endWorkload();
++            }
++
+             const int workloadCursor = state->ext.workloadQueue->writeCursor;
+             Workload &workload = state->ext.workloadQueue->workloads[workloadCursor];
+             workload.addFramebufferPair(colorImage.address, colorImage.fmt, colorImage.siz, colorImage.width, depthImage.address);
+@@ -383,6 +389,14 @@
+         uint32_t tmemStride, uint32_t wordsPerRow, uint32_t rowCount, uint32_t dxtIncrement = 0)
+     {
+         assert((!BLOCK || (rowCount == 1)) && "Load block must behave as if it only loads one row of data.");
++        // W64 guard: adres tekstury poza pamiecia RDRAM (bledne dane z listy wyswietlania) - pomijamy zamiast przekraczac zakres.
++        if ((textureStart >= 0x20000000U) || ((uint64_t(textureStart) + uint64_t(rowCount) * textureStride + uint64_t(wordsPerRow) * 8U + 16U) > 0x20000000ULL)) {
++            static int w64GuardCount = 0;
++            if (w64GuardCount++ < 20) {
++                fprintf(stderr, "[w64] RT64: pominieto zaladowanie tekstury poza RDRAM: start=0x%08X stride=0x%X words=%u rows=%u tlut=%d\n", textureStart, textureStride, wordsPerRow, rowCount, int(TLUT));
++            }
++            return;
++        }
+         
+         const uint32_t DXTSwap = 0x800;
+         uint32_t textureAddress, tmemAddress, wordCount, tmemMask, tmemAdvance;
+--- a/src/hle/rt64_rsp.cpp
++++ b/src/hle/rt64_rsp.cpp
+@@ -4,7 +4,9 @@
+ 
+ #include "rt64_rsp.h"
+ 
++#include <algorithm>
+ #include <cassert>
++#include <cmath>
+ 
+ #include "../include/rt64_extended_gbi.h"
+ #include "common/rt64_common.h"
+@@ -1062,6 +1064,92 @@
+         drawIndexedTri(a, b, c, false);
+     }
+ 
++    // W64: G_LINE3D mikrokodu L3DEX 1.x (pociski, lasery). Linia jest rysowana jako prostokat zlozony z dwoch trojkatow,
++    // zbudowany z czterech kopii wierzcholkow, ktorych pozycje na ekranie przesuwamy (G_MWO_POINT_XYSCREEN) prostopadle do linii.
++    void RSP::drawLine(uint8_t a, uint8_t b, uint8_t wd) {
++        const int workloadCursor = state->ext.workloadQueue->writeCursor;
++        Workload &workload = state->ext.workloadQueue->workloads[workloadCursor];
++        auto &dd = workload.drawData;
++        const uint32_t ga = indices[a];
++        const uint32_t gb = indices[b];
++        const uint32_t count = dd.vertexCount();
++        if ((ga >= count) || (gb >= count) || (dd.posTransformed.size() < count) || (dd.posScreen.size() < count)) {
++            return;
++        }
++
++        // Koniec linii za kamera: pomijamy, zeby nie powstaly ogromne prostokaty.
++        if ((dd.posTransformed[ga][3] <= 0.0f) || (dd.posTransformed[gb][3] <= 0.0f)) {
++            return;
++        }
++
++        const float ax = dd.posScreen[ga][0];
++        const float ay = dd.posScreen[ga][1];
++        const float bx = dd.posScreen[gb][0];
++        const float by = dd.posScreen[gb][1];
++        float dx = bx - ax;
++        float dy = by - ay;
++        float len = std::sqrt(dx * dx + dy * dy);
++        if (len < 0.001f) {
++            dx = 1.0f;
++            dy = 0.0f;
++            len = 1.0f;
++        }
++
++        const float halfWidth = 1.0f + float(wd) * 0.5f;
++        const float nx = -dy / len * halfWidth;
++        const float ny = dx / len * halfWidth;
++
++        auto cloneVertex = [&](uint32_t g, float sx, float sy) -> uint32_t {
++            const uint32_t newIndex = dd.vertexCount();
++            dd.posShorts.emplace_back(dd.posShorts[g * 3 + 0]);
++            dd.posShorts.emplace_back(dd.posShorts[g * 3 + 1]);
++            dd.posShorts.emplace_back(dd.posShorts[g * 3 + 2]);
++            if (dd.velShorts.size() >= (size_t(g) * 3 + 3)) {
++                dd.velShorts.emplace_back(dd.velShorts[g * 3 + 0]);
++                dd.velShorts.emplace_back(dd.velShorts[g * 3 + 1]);
++                dd.velShorts.emplace_back(dd.velShorts[g * 3 + 2]);
++            }
++
++            dd.normColBytes.emplace_back(dd.normColBytes[g * 4 + 0]);
++            dd.normColBytes.emplace_back(dd.normColBytes[g * 4 + 1]);
++            dd.normColBytes.emplace_back(dd.normColBytes[g * 4 + 2]);
++            dd.normColBytes.emplace_back(dd.normColBytes[g * 4 + 3]);
++            dd.tcFloats.emplace_back(dd.tcFloats[g * 2 + 0]);
++            dd.tcFloats.emplace_back(dd.tcFloats[g * 2 + 1]);
++            dd.viewProjIndices.emplace_back(dd.viewProjIndices[g]);
++            dd.worldIndices.emplace_back(dd.worldIndices[g]);
++            dd.fogIndices.emplace_back(dd.fogIndices[g]);
++            dd.lightIndices.emplace_back(dd.lightIndices[g]);
++            dd.lightCounts.emplace_back(dd.lightCounts[g]);
++            dd.lookAtIndices.emplace_back(dd.lookAtIndices[g]);
++            dd.posTransformed.emplace_back(dd.posTransformed[g]);
++            dd.posScreen.emplace_back(dd.posScreen[g]);
++
++            const int16_t qx = int16_t(std::lround(std::max(-8000.0f, std::min(8000.0f, sx * 4.0f))));
++            const int16_t qy = int16_t(std::lround(std::max(-8000.0f, std::min(8000.0f, sy * 4.0f))));
++            dd.modifyPosUints.emplace_back(newIndex << 1);
++            dd.modifyPosUints.emplace_back((uint32_t(uint16_t(qx)) << 16) | uint32_t(uint16_t(qy)));
++            dd.posScreen[newIndex][0] = qx / 4.0f;
++            dd.posScreen[newIndex][1] = qy / 4.0f;
++            return newIndex;
++        };
++
++        const uint32_t a0 = cloneVertex(ga, ax + nx, ay + ny);
++        const uint32_t a1 = cloneVertex(ga, ax - nx, ay - ny);
++        const uint32_t b0 = cloneVertex(gb, bx + nx, by + ny);
++        const uint32_t b1 = cloneVertex(gb, bx - nx, by - ny);
++
++        // Linie nie podlegaja odrzucaniu scian: na czas rysowania wylaczamy culling.
++        uint32_t &geometryMode = geometryModeStack[geometryModeStackSize - 1];
++        const uint32_t savedGeometryMode = geometryMode;
++        geometryMode &= ~cullBothMask;
++        state->updateDrawStatusAttribute(DrawAttribute::GeometryMode);
++        drawIndexedTri(a0, b0, b1, true);
++        drawIndexedTri(a0, b1, a1, true);
++        geometryModeStack[geometryModeStackSize - 1] = savedGeometryMode;
++        state->updateDrawStatusAttribute(DrawAttribute::GeometryMode);
++    }
++
+     void RSP::setViewportAlign(uint16_t ori, int16_t offx, int16_t offy) {
+         extended.global.viewportOrigin = ori;
+         extended.global.viewportOffsetX = offx;
+--- a/src/hle/rt64_rsp.h
++++ b/src/hle/rt64_rsp.h
+@@ -273,6 +273,7 @@
+         void setTextureImage(uint8_t fmt, uint8_t siz, uint16_t width, uint32_t segAddress);
+         void drawIndexedTri(uint32_t a, uint32_t b, uint32_t c, bool rawGlobalIndices);
+         void drawIndexedTri(uint32_t a, uint32_t b, uint32_t c);
++        void drawLine(uint8_t a, uint8_t b, uint8_t wd);
+         void setViewportAlign(uint16_t ori, int16_t offx, int16_t offy);
+         void vertexTestZ(uint8_t vtxIndex);
+         void endVertexTestZ();
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -2,6 +2,9 @@
+ // RT64
+ //
+ 
++#include <cstdio>
++#include <algorithm>
++#include <chrono>
+ #include "rt64_state.h"
+ 
+ #include <cassert>
+@@ -455,6 +458,10 @@
+         GameCall gameCall;
+         gameCall.callDesc = drawCall;
+         fbPair.addGameCall(gameCall);
++        // w64: wywolania tla (tryb geometrii 0x800000, pierscien paneli nieba) oznaczamy w projekcji.
++        if (((unsigned long long)drawCall.geometryMode == 0x800004ULL) && (fbPair.projectionCount > 0)) { // 0x800004 = panele pierscienia nieba (pomiar: ok. 4 wywolan, 15 trojkatow na klatke)
++            fbPair.projections[fbPair.projectionCount - 1].w64Sky = true;
++        }
+ 
+         // Assign the indices or increase the count of the active sprite command if it exists.
+         if (activeSpriteCommand.replacementHash != 0) {
+@@ -755,6 +762,40 @@
+         
+         // Copy the current state's extended parameters into the workload.
+         workload.extended.ditherNoiseStrength = extended.ditherNoiseStrength;
++
++        // Wipeout 64: gra dzieli klatke na kilka zadan (tlo, przejscia 3D, HUD). Interpolacja klatek w RT64 wymaga calej klatki w jednym workloadzie,
++        // wiec zostawiamy workload otwarty, dopoki gra rysuje do tego samego bufora ekranu (patrz endWorkload(), RDP::checkFramebufferPair i updateScreen).
++        if ((ext.userConfig->refreshRate != UserConfiguration::RefreshRate::Original) && !knownFrameBuffers.empty()) {
++            for (uint32_t f = 0; f < workload.fbPairCount; f++) {
++                if (isKnownFrameBuffer(workload.fbPairs[f].colorImage.address)) {
++                    mergeFrameFb = workload.fbPairs[f].colorImage.address;
++                }
++            }
++
++            mergeOpen = true;
++            rdramCheckPending = true;
++            disableExtendedGBI();
++            clearExtended();
++            return;
++        }
++
++        endWorkload();
++    }
++
++    bool State::isKnownFrameBuffer(uint32_t address) const {
++        return std::find(knownFrameBuffers.begin(), knownFrameBuffers.end(), address) != knownFrameBuffers.end();
++    }
++
++    void State::endWorkload() {
++        int workloadCursor = ext.workloadQueue->writeCursor;
++        Workload &workload = ext.workloadQueue->workloads[workloadCursor];
++        mergeOpen = false;
++        mergeFrameFb = 0;
++
++        // Operacje na framebufferach, ktore jeszcze czekaja (np. gdy workload zamykany jest w srodku listy wyswietlania).
++        if (hasFramebufferOperationsPending() && (workload.fbPairCount > 0)) {
++            flushFramebufferOperations(workload.fbPairs[workload.fbPairCount - 1]);
++        }
+ 
+         auto emitTileWarning = [&](CommandWarning warning, size_t tileIndex) {
+             warning.indexType = CommandWarning::IndexType::TileIndex;
+@@ -1567,6 +1608,11 @@
+             workload.viOriginalRate = viHistory.logicalRateFromFactors();
+         }
+ 
++        // Wipeout 64 dziala w 30 Hz, a historia VI jest niestabilna: bez znanej czestotliwosci interpolacja klatek by sie nie wlaczyla.
++        if (ext.userConfig->refreshRate != UserConfiguration::RefreshRate::Original) {
++            workload.viOriginalRate = 30;
++        }
++
+         // Log and reset profilers.
+         dlCpuProfiler.end();
+         dlCpuProfiler.log();
+@@ -1805,6 +1851,18 @@
+             }
+         }
+         
++        if (!fromEarlyPresent && newVI.visible()) {
++            // Wipeout 64: poznajemy bufory ekranu. Klatka, ktora trafia na ekran, musi byc juz zakonczona.
++            const uint32_t viFb = newVI.fbAddress();
++            if (!isKnownFrameBuffer(viFb) && (knownFrameBuffers.size() < 8)) {
++                knownFrameBuffers.push_back(viFb);
++            }
++
++            if (mergeOpen && (viFb == mergeFrameFb)) {
++                endWorkload();
++            }
++        }
++
+         const int presentCursor = ext.presentQueue->writeCursor;
+         Present &present = ext.presentQueue->presents[presentCursor];
+         present.fbOperations.clear();
+--- a/src/hle/rt64_state.h
++++ b/src/hle/rt64_state.h
+@@ -95,6 +95,10 @@
+         uint32_t displayListAddress;
+         uint64_t displayListCounter;
+         bool rdramCheckPending;
++        // Scalanie zadan w jedna klatke (Wipeout 64): workload zostaje otwarty, dopoki gra rysuje do tego samego bufora ekranu.
++        bool mergeOpen = false;
++        uint32_t mergeFrameFb = 0;
++        std::vector<uint32_t> knownFrameBuffers;
+         uint32_t lastWorkloadIndex;
+         VI lastScreenVI;
+         uint64_t lastScreenHash;
+@@ -144,6 +148,8 @@
+         void submitFramebufferPair(FramebufferPair::FlushReason flushReason);
+         void checkRDRAM();
+         void fullSync();
++        void endWorkload();
++        bool isKnownFrameBuffer(uint32_t address) const;
+         void fullSyncFramebufferPairTiles(Workload &workload, FramebufferPair &fbPair, uint32_t &loadOpCursor, uint32_t &rdpTileCursor);
+         void updateScreen(const VI &newVI, bool fromEarlyPresent);
+         void updateMultisampling();
+--- a/src/hle/rt64_workload_queue.cpp
++++ b/src/hle/rt64_workload_queue.cpp
+@@ -2,6 +2,8 @@
+ // RT64
+ //
+ 
++#include <cstdarg>
++#include <chrono>
+ #include "rt64_workload_queue.h"
+ 
+ #include "common/rt64_thread.h"
+@@ -11,6 +13,35 @@
+ #define ENABLE_HIGH_RESOLUTION_RENDERER 1
+ 
+ namespace RT64 {
++
++    // W64: diagnostyka klatek pomocniczych (60 FPS) - tylko gdy istnieje diag_on.txt; wpisy trafiaja do interp_diag.txt (maks. 6000 linii).
++    static void w64InterpLog(const char *fmt, ...) {
++        static int on = -1;
++        static int lines = 0;
++        if (on < 0) {
++            FILE *d = fopen("diag_on.txt", "rb");
++            on = (d != nullptr) ? 1 : 0;
++            if (d != nullptr) {
++                fclose(d);
++            }
++        }
++
++        if ((on != 1) || (lines >= 6000)) {
++            return;
++        }
++
++        FILE *f = fopen("interp_diag.txt", "a");
++        if (f != nullptr) {
++            lines++;
++            fprintf(f, "[%lld ms] ", (long long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count() % 1000000);
++            va_list args;
++            va_start(args, fmt);
++            vfprintf(f, fmt, args);
++            va_end(args);
++            fputc('\n', f);
++            fclose(f);
++        }
++    }
+     static const int ReferenceHeight = 240;
+     static const int ReferenceInterlacedHeight = 480;
+ 
+@@ -1043,6 +1074,8 @@
+                         if ((currentTimeMicro > expectedTimeMicro) || ((currentTimeMicro + measuredFrameMicro) > adjustedTimeWindowMicro)) {
+                             displayTicks += workload.viOriginalRate;
+                             skippedFrames = true;
++                            w64InterpLog("POMINIETA klatka pomocnicza (limit czasu): presentId=%llu workloadId=%llu frame=%u/%u uplynelo_us=%lld oczekiwane_us=%lld",
++                                (unsigned long long)workload.presentId, (unsigned long long)workload.workloadId, frame, displayFrames, (long long)currentTimeMicro, (long long)expectedTimeMicro);
+                             continue;
+                         }
+                     }
+@@ -1109,6 +1142,8 @@
+                             std::scoped_lock<std::mutex> managerLock(ext.sharedResources->interpolatedMutex);
+                             curFrameCounters.skipped = skipWorkloadNow;
+                             curFrameCounters.available++;
++                            w64InterpLog("opublikowana klatka pomocnicza: presentId=%llu workloadId=%llu frame=%u/%u available=%u skipped=%d nowyPresent=%d",
++                                (unsigned long long)workload.presentId, (unsigned long long)workload.workloadId, frame, displayFrames, (unsigned)curFrameCounters.available, (int)skipWorkloadNow, (int)useDifferentCounters);
+                         }
+ 
+                         // Add the amount of display ticks that correspond to the remaining frames.
+--- a/src/render/rt64_framebuffer_renderer.cpp
++++ b/src/render/rt64_framebuffer_renderer.cpp
+@@ -3,6 +3,10 @@
+ //
+ 
+ #include "rt64_framebuffer_renderer.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
+ 
+ #include "../include/rt64_extended_gbi.h"
+ 
+@@ -52,6 +56,8 @@
+ namespace RT64 {
+     // Helper functions.
+     
++    // W64: przy podzielonym ekranie gra ustawia maly viewport dla kazdego gracza i polega na tym, ze RSP przytnie geometrie do jego obszaru.
++    // RT64 rysuje z viewportem na caly ekran, wiec obiekty jednego gracza wylewaja sie na polowe drugiego.
+     RenderRect convertFixedRect(FixedRect rect, hlslpp::float2 resScale, int32_t fbWidth, float aspectRatioScale, float extOriginPercentage, int32_t horizontalMisalignment, uint16_t leftOrigin, uint16_t rightOrigin) {
+         if (!rect.isNull()) {
+             auto computeOrigin = [=](uint16_t origin) {
+@@ -1688,7 +1694,26 @@
+                             break;
+                         }
+ 
+-                        triangles.scissor = convertFixedRect(call.callDesc.scissorRect, p.resolutionScale, p.fbWidth, invRatioScale, extOriginPercentage, int32_t(horizontalMisalignment), call.callDesc.scissorLeftOrigin, call.callDesc.scissorRightOrigin);
++                        FixedRect callScissor = call.callDesc.scissorRect;
++                        if (((proj.type == Projection::Type::Perspective) || ((proj.type == Projection::Type::Orthographic) && proj.w64Sky)) && !callScissor.isNull()) {
++                            // Dotyczy tez nieba (projekcja ortogonalna z flaga w64Sky), inaczej niebo gornego gracza wylewa sie poza jego viewport. Tylko przy prawdziwym podziale ekranu: viewport gry wyraznie mniejszy od scissora (w 10.2: x4). Zwykly wyscig bez zmian.
++                            const auto &gameViewport = drawData.rspViewports[proj.transformsIndex];
++                            const float halfWidth = fabsf(gameViewport.scale.x);
++                            const float halfHeight = fabsf(gameViewport.scale.y);
++                            const float scissorWidth = float(callScissor.lrx - callScissor.ulx);
++                            const float scissorHeight = float(callScissor.lry - callScissor.uly);
++                            if ((halfHeight > 0.0f) && (scissorHeight > 0.0f) && ((halfHeight * 8.0f) < (scissorHeight * 0.7f))) {
++                                callScissor.uly = std::max(callScissor.uly, int32_t(floorf((gameViewport.translate.y - halfHeight) * 4.0f)));
++                                callScissor.lry = std::min(callScissor.lry, int32_t(ceilf((gameViewport.translate.y + halfHeight) * 4.0f)));
++                            }
++
++                            if ((halfWidth > 0.0f) && (scissorWidth > 0.0f) && ((halfWidth * 8.0f) < (scissorWidth * 0.7f))) {
++                                callScissor.ulx = std::max(callScissor.ulx, int32_t(floorf((gameViewport.translate.x - halfWidth) * 4.0f)));
++                                callScissor.lrx = std::min(callScissor.lrx, int32_t(ceilf((gameViewport.translate.x + halfWidth) * 4.0f)));
++                            }
++                        }
++
++                        triangles.scissor = convertFixedRect(callScissor, p.resolutionScale, p.fbWidth, invRatioScale, extOriginPercentage, int32_t(horizontalMisalignment), call.callDesc.scissorLeftOrigin, call.callDesc.scissorRightOrigin);
+                         
+                         if (triangles.vertexTestZ) {
+                             if ((proj.type == Projection::Type::Perspective) || (proj.type == Projection::Type::Orthographic)) {
+--- a/src/render/rt64_projection_processor.cpp
++++ b/src/render/rt64_projection_processor.cpp
+@@ -3,6 +3,10 @@
+ //
+ 
+ #include "rt64_projection_processor.h"
++
++#include <algorithm>
++#include <chrono>
++#include <cstdio>
+ 
+ #include "common/rt64_math.h"
+ #include "hle/rt64_workload_queue.h"
+@@ -79,6 +83,12 @@
+             }
+ 
+             float projRatioScale = stretchAspectRatio ? (1.0f / p.aspectRatioScale) : 1.0f;
++            // w64: panele nieba w Wipeout 64 siegaja ledwie poza kadr 4:3 (x ok. 0..320 przy szerokosci 320), wiec przy
++            // pelnym zwezeniu projekcji (1/skala) zostawalyby czarne pasy po bokach. Niebo rozciagamy w poziomie na caly ekran (jak w oryginale 4:3, gdzie pokrycie jest pelne).
++            if (proj.w64Sky) { // bez warunku stretchAspectRatio - dla nieba ta flaga jest falszywa i poprzednia wersja nic nie robila
++                // Niebo powiekszamy w poziomie 1.6x (zakrywa czarne pasy po bokach szerokiego obrazu).
++                projRatioScale = 1.6f;
++            }
+             interop::float4x4 &viewMatrix = drawData.modViewTransforms[proj.transformsIndex];
+             interop::float4x4 &projMatrix = drawData.modProjTransforms[proj.transformsIndex];
+             interop::float4x4 &viewProjMatrix = drawData.modViewProjTransforms[proj.transformsIndex];
+--- a/src/render/rt64_raster_shader.cpp
++++ b/src/render/rt64_raster_shader.cpp
+@@ -312,7 +312,7 @@
+         pipelineDesc.renderTargetFormat[0] = RenderTarget::colorBufferFormat(c.usesHDR);
+         pipelineDesc.renderTargetCount = 1;
+         pipelineDesc.cullMode = c.culling ? RenderCullMode::FRONT : RenderCullMode::NONE;
+-        pipelineDesc.depthClipEnabled = !c.NoN;
++        pipelineDesc.depthClipEnabled = !c.NoN && (c.zCmp || c.zUpd); // w64: bez testu glebi RDP nie obcina po z (tlo/niebo)
+         pipelineDesc.depthEnabled = c.zCmp || c.zUpd;
+         pipelineDesc.depthFunction = c.zCmp ? RenderComparisonFunction::LESS : RenderComparisonFunction::ALWAYS;
+         pipelineDesc.depthWriteEnabled = c.zUpd;
+--- a/src/vulkan/rt64_vulkan.cpp
++++ b/src/vulkan/rt64_vulkan.cpp
+@@ -5,6 +5,7 @@
+ #define VMA_IMPLEMENTATION
+ #define VOLK_IMPLEMENTATION
+ 
++#include <cstdio>
+ #include "rt64_vulkan.h"
+ 
+ #include <algorithm>
+@@ -2067,6 +2068,10 @@
+ 
+         // FIFO is guaranteed to be supported.
+         requiredPresentMode = VK_PRESENT_MODE_FIFO_KHR;
++        {   // W64 test: novsync.txt obok exe = bez synchronizacji pionowej (IMMEDIATE), jesli obslugiwane.
++            FILE *w64f = std::fopen("novsync.txt", "rb");
++            if (w64f) { std::fclose(w64f); if (immediatePresentModeSupported) requiredPresentMode = VK_PRESENT_MODE_IMMEDIATE_KHR; }
++        }
+ 
+         // Pick an alpha compositing mode, prefer opaque over inherit.
+         if (surfaceCapabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR) {

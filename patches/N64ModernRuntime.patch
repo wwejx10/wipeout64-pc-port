@@ -1,0 +1,177 @@
+--- a/ultramodern/src/events.cpp
++++ b/ultramodern/src/events.cpp
+@@ -137,6 +137,7 @@
+ }
+ 
+ extern "C" void osSetEventMesg(RDRAM_ARG OSEvent event_id, PTR(OSMesgQueue) mq_, OSMesg msg) {
++    debug_printf("[os] osSetEventMesg(event=%d, mq=0x%08X)\n", (int)event_id, (uint32_t)mq_);
+     std::lock_guard lock{ events_context.message_mutex };
+ 
+     switch (event_id) {
+@@ -159,6 +160,7 @@
+ }
+ 
+ extern "C" void osViSetEvent(RDRAM_ARG PTR(OSMesgQueue) mq_, OSMesg msg, u32 retrace_count) {
++    debug_printf("[vi] osViSetEvent(mq=0x%08X, retrace_count=%u)\n", (uint32_t)mq_, (unsigned)retrace_count);
+     std::lock_guard lock{ events_context.message_mutex };
+     ViState* next_state = events_context.vi.get_next_state();
+     next_state->mq = mq_;
+@@ -444,11 +446,13 @@
+ }
+ 
+ extern "C" void osViSwapBuffer(RDRAM_ARG PTR(void) frameBufPtr) {
++    debug_printf("[vi] osViSwapBuffer(0x%08X)\n", (uint32_t)frameBufPtr);
+     std::lock_guard lock{ events_context.message_mutex };
+     events_context.vi.get_next_state()->framebuffer = frameBufPtr;
+ }
+ 
+ extern "C" void osViSetMode(RDRAM_ARG PTR(OSViMode) mode_) {
++    debug_printf("[vi] osViSetMode(0x%08X)\n", (uint32_t)mode_);
+     std::lock_guard lock{ events_context.message_mutex };
+     OSViMode* mode = TO_PTR(OSViMode, mode_);
+     ViState* next_state = events_context.vi.get_next_state();
+--- a/ultramodern/src/input.cpp
++++ b/ultramodern/src/input.cpp
+@@ -71,7 +71,7 @@
+             data[controller].status = device_info.connected_pak != ultramodern::input::Pak::None;
+             data[controller].err_no = 0x00;
+ 
+-            *pattern = 1 << controller;
++            *pattern |= 1 << controller;
+         }
+         else {
+             // Mark controller as not connected
+--- a/ultramodern/src/mesgqueue.cpp
++++ b/ultramodern/src/mesgqueue.cpp
+@@ -1,4 +1,5 @@
+ #include <thread>
++#include <chrono>
+ 
+ #include "blockingconcurrentqueue.h"
+ 
+--- a/ultramodern/src/scheduling.cpp
++++ b/ultramodern/src/scheduling.cpp
+@@ -30,6 +30,7 @@
+ }
+ 
+ extern "C" void pause_self(RDRAM_ARG1) {
++    debug_printf("[sched] pause_self wejscie\n");
+     while (true) {
+         // Wait until an external message arrives, then allow the next thread to run.
+         ultramodern::wait_for_external_message(PASS_RDRAM1);
+--- a/ultramodern/src/threads.cpp
++++ b/ultramodern/src/threads.cpp
+@@ -209,7 +209,12 @@
+         try {
+             // Run the thread's function with the provided argument.
+             run_thread_function(PASS_RDRAM entrypoint, self->sp, arg);
++            debug_printf("[Thread] Thread %d: funkcja watku zakonczyla sie normalnie\n", self->id);
+         } catch (ultramodern::thread_terminated& terminated) {
++            debug_printf("[Thread] Thread %d: thread_terminated\n", self->id);
++        } catch (std::exception& e) {
++            debug_printf("[Thread] Thread %d: WYJATEK %s\n", self->id, e.what());
++            throw;
+         }
+     }
+     else {
+--- a/ultramodern/include/ultramodern/ultramodern.hpp
++++ b/ultramodern/include/ultramodern/ultramodern.hpp
+@@ -151,7 +151,12 @@
+ 
+ #define MIN(a, b) ((a) < (b) ? (a) : (b))
+ 
++#ifdef W64_TRACE
++// Wipeout64Recomp: diagnostyka - zapis do trace_head.txt / trace_tail.txt (definicja w libultra_stubs.cpp).
++extern "C" void w64_trace(const char* fmt, ...);
++#define debug_printf(...) w64_trace(__VA_ARGS__)
++#else
+ #define debug_printf(...)
+-//#define debug_printf(...) printf(__VA_ARGS__);
++#endif
+ 
+ #endif
+--- a/librecomp/src/ai.cpp
++++ b/librecomp/src/ai.cpp
+@@ -8,6 +8,7 @@
+ 
+ extern "C" void osAiSetFrequency_recomp(uint8_t* rdram, recomp_context* ctx) {
+     uint32_t freq = ctx->r4;
++    debug_printf("[ai] osAiSetFrequency(%u)\n", freq);
+     // This makes actual audio frequency more accurate to console, but may not be desirable
+     //uint32_t dacRate = (uint32_t)(((float)VI_NTSC_CLOCK / freq) + 0.5f);
+     //freq = VI_NTSC_CLOCK / dacRate;
+@@ -16,6 +17,7 @@
+ }
+ 
+ extern "C" void osAiSetNextBuffer_recomp(uint8_t* rdram, recomp_context* ctx) {
++    debug_printf("[ai] osAiSetNextBuffer(0x%08X, %u)\n", (uint32_t)ctx->r4, (uint32_t)ctx->r5);
+     ultramodern::queue_audio_buffer(rdram, ctx->r4, ctx->r5);
+     ctx->r2 = 0;
+ }
+--- a/librecomp/src/cont.cpp
++++ b/librecomp/src/cont.cpp
+@@ -17,6 +17,7 @@
+     PTR(u8) bitpattern = _arg<1, PTR(u8)>(rdram, ctx);
+     PTR(OSContStatus) data = _arg<2, PTR(OSContStatus)>(rdram, ctx);
+     u8 bitpattern_local = 0;
++    debug_printf("[cont] osContInit mq=0x%08X\n", (uint32_t)mq);
+ 
+     s32 ret = osContInit(PASS_RDRAM mq, &bitpattern_local, data);
+ 
+@@ -37,6 +38,7 @@
+ extern "C" void osContStartReadData_recomp(uint8_t* rdram, recomp_context* ctx) {
+     PTR(OSMesgQueue) mq = _arg<0, PTR(OSMesgQueue)>(rdram, ctx);
+ 
++    { static int n = 0; if (n++ < 20) debug_printf("[cont] osContStartReadData mq=0x%08X\n", (uint32_t)mq); }
+     s32 ret = osContStartReadData(PASS_RDRAM mq);
+ 
+     _return<s32>(ctx, ret);
+--- a/librecomp/src/pi.cpp
++++ b/librecomp/src/pi.cpp
+@@ -10,6 +10,7 @@
+ #include "librecomp/files.hpp"
+ #include <ultramodern/ultra64.h>
+ #include <ultramodern/ultramodern.hpp>
++#include <cstdio>
+ 
+ static std::vector<uint8_t> rom;
+ 
+--- a/librecomp/src/sp.cpp
++++ b/librecomp/src/sp.cpp
+@@ -1,3 +1,4 @@
++#include <vector>
+ #include <cstdio>
+ #include <fstream>
+ #include <ultramodern/ultramodern.hpp>
+@@ -10,13 +11,10 @@
+ bool dump_frame = false;
+ 
+ extern "C" void osSpTaskStartGo_recomp(uint8_t* rdram, recomp_context* ctx) {
+-    //printf("[sp] osSpTaskStartGo(0x%08X)\n", (uint32_t)ctx->r4);
+     OSTask* task = TO_PTR(OSTask, ctx->r4);
+-    if (task->t.type == M_GFXTASK) {
+-        //printf("[sp] Gfx task: %08X\n", (uint32_t)ctx->r4);
+-    } else if (task->t.type == M_AUDTASK) {
+-        //printf("[sp] Audio task: %08X\n", (uint32_t)ctx->r4);
+-    }
++    debug_printf("[sp] osSpTaskStartGo(0x%08X) type=%u flags=%u ucode=0x%08X ucode_data=0x%08X data_ptr=0x%08X data_size=%u\n",
++                 (uint32_t)ctx->r4, (unsigned)task->t.type, (unsigned)task->t.flags, (uint32_t)task->t.ucode,
++                 (uint32_t)task->t.ucode_data, (uint32_t)task->t.data_ptr, (unsigned)task->t.data_size);
+     // For debugging
+     if (dump_frame) {
+         char addr_str[32];
+--- a/librecomp/src/ultra_translation.cpp
++++ b/librecomp/src/ultra_translation.cpp
+@@ -50,10 +50,12 @@
+ }
+ 
+ extern "C" void osRecvMesg_recomp(uint8_t* rdram, recomp_context* ctx) {
++    { static int n = 0; if (n < 400) { n++; debug_printf("[recv] ra=0x%08X mq=0x%08X flags=%d\n", (uint32_t)ctx->r31, (uint32_t)ctx->r4, (int)ctx->r6); } }
+     ctx->r2 = osRecvMesg(rdram, (int32_t)ctx->r4, (int32_t)ctx->r5, (s32)ctx->r6);
+ }
+ 
+ extern "C" void osSendMesg_recomp(uint8_t* rdram, recomp_context* ctx) {
++    { static int n = 0; if (n < 400) { n++; debug_printf("[send] ra=0x%08X mq=0x%08X msg=0x%08X flags=%d\n", (uint32_t)ctx->r31, (uint32_t)ctx->r4, (uint32_t)ctx->r5, (int)ctx->r6); } }
+     ctx->r2 = osSendMesg(rdram, (int32_t)ctx->r4, (OSMesg)ctx->r5, (s32)ctx->r6);
+ }
+ 

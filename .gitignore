@@ -16,6 +16,8 @@
 !/rsp.sh
 !/build_elf.sh
 !/build_tools.bat
+!/apply_patches.bat
+!/patches/
 !/extra_stubs.txt
 !/hw_functions.txt
 !/recomp_ignored_names.txt
