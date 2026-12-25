@@ -1,0 +1,698 @@
+# Plik GENEROWANY przez gen_toml.py - nie edytuj recznie (zmiany: extra_stubs.txt)
+[input]
+entrypoint = 0x80000400
+symbols_file_path = "wipeout64.syms.toml"
+rom_file_path = "baserom.z64"
+output_func_path = "RecompiledFuncs"
+
+[patches]
+stubs = [
+    "func_8007B4F0",
+    "func_8007B770",
+    "func_8007BA34",
+    "func_8007C4A4",
+    "func_8007C58C",
+    "func_8007C680",
+    "func_8007C8B0",
+    "func_8007D830",
+    "func_8007D8F0",
+    "func_8007D930",
+    "func_8007D9F0",
+    "func_8007FBC0",
+    "func_8007FD60",
+    "func_80084280",
+    "func_80084300",
+    "func_800844E8",
+    "func_80084FB0",
+    "func_80086B90",
+]
+
+[[patches.instruction]]
+func = "func_8000E91C"
+vram = 0x8000E91C
+value = 0x00000000 # bylo 0x561E680F
+
+[[patches.instruction]]
+func = "func_8000EF94"
+vram = 0x8000F10C
+value = 0x00000000 # bylo 0x7EFA0BD2
+
+[[patches.instruction]]
+func = "func_8000F194"
+vram = 0x8000F1F4
+value = 0x00000000 # bylo 0x00802821
+
+[[patches.instruction]]
+func = "func_8000F194"
+vram = 0x8000F1F8
+value = 0x00000000 # bylo 0x3C02800A
+
+[[patches.instruction]]
+func = "func_8000F194"
+vram = 0x8000F1FC
+value = 0x00000000 # bylo 0x8C449610
+
+[[patches.instruction]]
+func = "func_8000F5F4"
+vram = 0x8000F7D4
+value = 0x00000000 # bylo 0x750433C0
+
+[[patches.instruction]]
+func = "func_8000F5F4"
+vram = 0x8000F7D8
+value = 0x00000000 # bylo 0xEB20FF76
+
+[[patches.instruction]]
+func = "func_8000F5F4"
+vram = 0x8000F7DC
+value = 0x00000000 # bylo 0x04FF76FE
+
+[[patches.instruction]]
+func = "func_80010988"
+vram = 0x80010EE8
+value = 0x00000000 # bylo 0x0301A121
+
+[[patches.instruction]]
+func = "func_80010988"
+vram = 0x80010EEC
+value = 0x00000000 # bylo 0x02001300
+
+[[patches.instruction]]
+func = "func_80010EF0"
+vram = 0x80011094
+value = 0x00000000 # bylo 0x02001300
+
+[[patches.instruction]]
+func = "func_80010EF0"
+vram = 0x80011098
+value = 0x00000000 # bylo 0x03014729
+
+[[patches.instruction]]
+func = "func_80010EF0"
+vram = 0x8001109C
+value = 0x00000000 # bylo 0x02001200
+
+[[patches.instruction]]
+func = "func_80014884"
+vram = 0x80014C2C
+value = 0x00000000 # bylo 0xBAB3594F
+
+[[patches.instruction]]
+func = "func_80015014"
+vram = 0x8001501C
+value = 0x00000000 # bylo 0x9F96918A
+
+[[patches.instruction]]
+func = "func_8001812C"
+vram = 0x800183A8
+value = 0x00000000 # bylo 0x2A2B3232
+
+[[patches.instruction]]
+func = "func_8001812C"
+vram = 0x800183AC
+value = 0x00000000 # bylo 0x2A242525
+
+[[patches.instruction]]
+func = "func_80018B20"
+vram = 0x80019008
+value = 0x00000000 # bylo 0x4F4F4F4F
+
+[[patches.instruction]]
+func = "func_80018B20"
+vram = 0x8001900C
+value = 0x00000000 # bylo 0x594F4F4B
+
+[[patches.instruction]]
+func = "func_800192F8"
+vram = 0x80019348
+value = 0x00000000 # bylo 0x59554F4F
+
+[[patches.instruction]]
+func = "func_800192F8"
+vram = 0x8001934C
+value = 0x00000000 # bylo 0x4F363636
+
+[[patches.instruction]]
+func = "func_800194C8"
+vram = 0x800194E4
+value = 0x00000000 # bylo 0x793F3F24
+
+[[patches.instruction]]
+func = "func_800194C8"
+vram = 0x800194E8
+value = 0x00000000 # bylo 0x24212525
+
+[[patches.instruction]]
+func = "func_800194C8"
+vram = 0x800194EC
+value = 0x00000000 # bylo 0x22212434
+
+[[patches.instruction]]
+func = "func_80019F54"
+vram = 0x80019F8C
+value = 0x00000000 # bylo 0x324B574B
+
+[[patches.instruction]]
+func = "func_8001A560"
+vram = 0x8001AC04
+value = 0x00000000 # bylo 0xD8430109
+
+[[patches.instruction]]
+func = "func_8001A560"
+vram = 0x8001AC08
+value = 0x00000000 # bylo 0x08014380
+
+[[patches.instruction]]
+func = "func_8001A560"
+vram = 0x8001AC0C
+value = 0x00000000 # bylo 0x1243D893
+
+[[patches.instruction]]
+func = "func_8001C6D8"
+vram = 0x8001C818
+value = 0x00000000 # bylo 0x3446324F
+
+[[patches.instruction]]
+func = "func_8001C6D8"
+vram = 0x8001C81C
+value = 0x00000000 # bylo 0x52596060
+
+[[patches.instruction]]
+func = "func_8001CFAC"
+vram = 0x8001CFCC
+value = 0x00000000 # bylo 0x2A32324B
+
+[[patches.instruction]]
+func = "func_8001F33C"
+vram = 0x8001F708
+value = 0x00000000 # bylo 0x01297894
+
+[[patches.instruction]]
+func = "func_8001F33C"
+vram = 0x8001F70C
+value = 0x00000000 # bylo 0xD8D81094
+
+[[patches.instruction]]
+func = "func_80020B0C"
+vram = 0x80020C34
+value = 0x00000000 # bylo 0x01010101
+
+[[patches.instruction]]
+func = "func_80020B0C"
+vram = 0x80020C38
+value = 0x00000000 # bylo 0x01010101
+
+[[patches.instruction]]
+func = "func_80020B0C"
+vram = 0x80020C3C
+value = 0x00000000 # bylo 0x01010809
+
+[[patches.instruction]]
+func = "func_80023768"
+vram = 0x800237A4
+value = 0x00000000 # bylo 0x08010101
+
+[[patches.instruction]]
+func = "func_80023768"
+vram = 0x800237A8
+value = 0x00000000 # bylo 0x01010101
+
+[[patches.instruction]]
+func = "func_80023768"
+vram = 0x800237AC
+value = 0x00000000 # bylo 0x07090707
+
+[[patches.instruction]]
+func = "func_80026CD0"
+vram = 0x80026F78
+value = 0x00000000 # bylo 0xA55A4200
+
+[[patches.instruction]]
+func = "func_80026CD0"
+vram = 0x80026F7C
+value = 0x00000000 # bylo 0xFFFF0000
+
+[[patches.instruction]]
+func = "func_80027648"
+vram = 0x80027B1C
+value = 0x00000000 # bylo 0x636E636E
+
+[[patches.instruction]]
+func = "func_80028AE4"
+vram = 0x80029788
+value = 0x00000000 # bylo 0x604F5959
+
+[[patches.instruction]]
+func = "func_80028AE4"
+vram = 0x8002978C
+value = 0x00000000 # bylo 0x4F4F4B32
+
+[[patches.instruction]]
+func = "func_80029A70"
+vram = 0x8002A31C
+value = 0x00000000 # bylo 0xA5CFCFAB
+
+[[patches.instruction]]
+func = "func_80034250"
+vram = 0x80034288
+value = 0x00000000 # bylo 0x24090107
+
+[[patches.instruction]]
+func = "func_80034250"
+vram = 0x8003428C
+value = 0x00000000 # bylo 0x01010101
+
+[[patches.instruction]]
+func = "func_80035498"
+vram = 0x8003564C
+value = 0x00000000 # bylo 0x01B7CBCD
+
+[[patches.instruction]]
+func = "func_80036504"
+vram = 0x800368D4
+value = 0x00000000 # bylo 0x01010101
+
+[[patches.instruction]]
+func = "func_80036504"
+vram = 0x800368D8
+value = 0x00000000 # bylo 0x01010101
+
+[[patches.instruction]]
+func = "func_80036504"
+vram = 0x800368DC
+value = 0x00000000 # bylo 0x01010101
+
+[[patches.instruction]]
+func = "func_80043AE8"
+vram = 0x80043B08
+value = 0x00000000 # bylo 0x22222222
+
+[[patches.instruction]]
+func = "func_80043AE8"
+vram = 0x80043B0C
+value = 0x00000000 # bylo 0x22222222
+
+[[patches.instruction]]
+func = "func_80049E20"
+vram = 0x80049F5C
+value = 0x00000000 # bylo 0xFBFBFBFB
+
+[[patches.instruction]]
+func = "func_80049FF8"
+vram = 0x8004A024
+value = 0x00000000 # bylo 0xFBFBE4C1
+
+[[patches.instruction]]
+func = "func_80049FF8"
+vram = 0x8004A028
+value = 0x00000000 # bylo 0xC6E2DFE4
+
+[[patches.instruction]]
+func = "func_80049FF8"
+vram = 0x8004A02C
+value = 0x00000000 # bylo 0xE7B18F9C
+
+[[patches.instruction]]
+func = "func_8004F63C"
+vram = 0x8004F658
+value = 0x00000000 # bylo 0xFBFBFBFB
+
+[[patches.instruction]]
+func = "func_8004F63C"
+vram = 0x8004F65C
+value = 0x00000000 # bylo 0xFBFBFBFB
+
+[[patches.instruction]]
+func = "func_8004FB04"
+vram = 0x8004FB38
+value = 0x00000000 # bylo 0x7B838383
+
+[[patches.instruction]]
+func = "func_8004FB04"
+vram = 0x8004FB48
+value = 0x00000000 # bylo 0x19191913
+
+[[patches.instruction]]
+func = "func_8004FB04"
+vram = 0x8004FB4C
+value = 0x00000000 # bylo 0xCDF310BF
+
+[[patches.instruction]]
+func = "func_800648E8"
+vram = 0x800648E8
+value = 0x00000000 # bylo 0xFAFAFAFA
+
+[[patches.instruction]]
+func = "func_800648E8"
+vram = 0x800648EC
+value = 0x00000000 # bylo 0xFAFAFA00
+
+[[patches.instruction]]
+func = "func_8006C128"
+vram = 0x8006C128
+value = 0x00000000 # bylo 0xFA0DCACB
+
+[[patches.instruction]]
+func = "func_8006C128"
+vram = 0x8006C12C
+value = 0x00000000 # bylo 0xF3C7CABB
+
+[[patches.instruction]]
+func = "func_8006EF0C"
+vram = 0x8006EF0C
+value = 0x00000000 # bylo 0xFAFAFAFA
+
+[[patches.instruction]]
+func = "func_8006FC48"
+vram = 0x8006FC48
+value = 0x00000000 # bylo 0xD1A39587
+
+[[patches.instruction]]
+func = "func_800722E4"
+vram = 0x800722E4
+value = 0x00000000 # bylo 0xFAFAFAFA
+
+[[patches.instruction]]
+func = "func_800722E4"
+vram = 0x800722E8
+value = 0x00000000 # bylo 0xFA788495
+
+[[patches.instruction]]
+func = "func_800723EC"
+vram = 0x800723EC
+value = 0x00000000 # bylo 0xFAFAFAFA
+
+[[patches.hook]]
+func = "recomp_entrypoint"
+before_vram = 0x80000438
+text = "w64_boot_return(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_80065C38"
+before_vram = 0x80065CE8
+text = "w64_spin_yield(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_8004A660"
+before_vram = 0x8004A660
+text = "if (w64_race_update_hook(rdram, ctx)) return;"
+
+[[patches.hook]]
+func = "func_8004C148"
+before_vram = 0x8004C148
+text = "w64_rr_begin(rdram);"
+
+[[patches.hook]]
+func = "func_8004A0E0"
+before_vram = 0x8004A0E0
+text = "w64_rr_end(rdram);"
+
+[[patches.hook]]
+func = "func_8000F274"
+before_vram = 0x8000F53C
+text = "ctx->r3 = (gpr)(int32_t)w64_edge_latch((unsigned)ctx->r3, (unsigned)MEM_HU(0X4, ctx->r5));"
+
+[[patches.hook]]
+func = "func_8000F274"
+before_vram = 0x8000F5C4
+text = "ctx->r3 = (gpr)(int32_t)w64_edge_latch((unsigned)ctx->r3, (unsigned)MEM_HU(0XE, ctx->r5));"
+
+[[patches.hook]]
+func = "func_8005B2D4"
+before_vram = 0x8005B2D4
+text = "w64_state_log(rdram, MEM_W(0, (gpr)(int32_t)0x8009238C), MEM_W(0, (gpr)(int32_t)0x800923C8), MEM_W(0, (gpr)(int32_t)0x800923A8), MEM_W(0, (gpr)(int32_t)0x800950EC), MEM_W(0, (gpr)(int32_t)0x800950F0), MEM_W(0, (gpr)(int32_t)0x800950F8), MEM_W(0, (gpr)(int32_t)0x800950FC), MEM_W(0, (gpr)(int32_t)0x80095100)); void (*w64_sv[])(uint8_t*, recomp_context*) = {func_8005A3F4, func_800783D0, func_80086A00, func_8007A380, func_8005A258, func_80059BDC, func_80059990, func_800599BC, func_80059BF0, osContStartReadData_recomp, osRecvMesg_recomp, osContGetReadData_recomp}; w64_autosave(rdram, ctx, w64_sv, MEM_W(0, (gpr)(int32_t)0x8009238C));"
+
+[[patches.hook]]
+func = "func_800518C0"
+before_vram = 0x800518C0
+text = "if ((uint32_t)ctx->r4 == 0x7E57u) { w64_state_log(rdram, 0xFA110010u, 0u, 0u, 0u, 0u, 0u, 0u, 0u); return; }"
+
+[[patches.hook]]
+func = "func_8005318C"
+before_vram = 0x80053234
+text = "if ((uint32_t)ctx->r17 == 0x80092664u && MEM_W(0, (gpr)(int32_t)0x807FF100) != 0) { uint32_t w64p = (uint16_t)MEM_H(0, (gpr)(int32_t)0x800C5904); MEM_H(0, (gpr)(int32_t)0x800C5904) = 0; if (w64p & 0x200) MEM_W(0, (gpr)(int32_t)0x807FF104) = 1; if (w64p & 0x100) MEM_W(0, (gpr)(int32_t)0x807FF104) = 0; if (w64p & 0x4000) MEM_W(0, (gpr)(int32_t)0x807FF100) = 0; if (w64p & 0x8000) { if (MEM_W(0, (gpr)(int32_t)0x807FF104) != 0) w64_state_log(rdram, 0xFA110011u, 0u, 0u, 0u, 0u, 0u, 0u, 0u); MEM_W(0, (gpr)(int32_t)0x807FF100) = 0; } }"
+
+[[patches.hook]]
+func = "func_80052C60"
+before_vram = 0x80052DD0
+text = "if (MEM_W(0, (gpr)(int32_t)0x807FF100) != 0) { uint32_t w64s = (uint32_t)MEM_W(0, (gpr)(int32_t)0x807FF104); gpr w64d = ctx->r2; ctx->r4 = (gpr)(int32_t)0x807FF000; ctx->r5 = 0x6E; ctx->r6 = 0xB9; ctx->r7 = 8; MEM_W(0x10, ctx->r29) = 1; MEM_W(0x14, ctx->r29) = (uint32_t)w64d; func_8002CB40(rdram, ctx); w64d = ctx->r2; { gpr w64b = w64d; ctx->r4 = (gpr)(int32_t)0x80002C7C; ctx->r5 = 0x7D; ctx->r6 = 0xC3; ctx->r7 = 8; MEM_W(0x10, ctx->r29) = w64s ? 0 : 1; MEM_W(0x14, ctx->r29) = (uint32_t)w64d; func_8002B9E4(rdram, ctx); w64d = ctx->r2; if (w64s) MEM_W(12, w64b) = 0xFFFF00FFu; } { gpr w64b = w64d; ctx->r4 = (gpr)(int32_t)0x80002C80; ctx->r5 = 0xA5; ctx->r6 = 0xC3; ctx->r7 = 8; MEM_W(0x10, ctx->r29) = w64s ? 1 : 0; MEM_W(0x14, ctx->r29) = (uint32_t)w64d; func_8002B9E4(rdram, ctx); w64d = ctx->r2; if (!w64s) MEM_W(12, w64b) = 0xFFFF00FFu; } ctx->r2 = w64d; }"
+
+[[patches.hook]]
+func = "func_8006CDB0"
+before_vram = 0x8006DA94
+text = "{ void (*w64_sv2[])(uint8_t*, recomp_context*) = {func_8005A3F4, func_800783D0, func_80086A00, func_8007A380, func_8005A258, func_80059BDC, func_80059990, func_800599BC, func_80059BF0, osContStartReadData_recomp, osRecvMesg_recomp, osContGetReadData_recomp}; w64_race_exit(rdram, ctx, w64_sv2, (int)MEM_H(0, ctx->r19)); }"
+
+[[patches.hook]]
+func = "func_8006E1B0"
+before_vram = 0x8006E62C
+text = "void (*w64_sv3[])(uint8_t*, recomp_context*) = {func_8005A3F4, func_800783D0, func_80086A00, func_8007A380, func_8005A258, func_80059BDC, func_80059990, func_800599BC, func_80059BF0, osContStartReadData_recomp, osRecvMesg_recomp, osContGetReadData_recomp}; w64_race_exit(rdram, ctx, w64_sv3, 2);"
+
+[[patches.hook]]
+func = "func_8006E1B0"
+before_vram = 0x8006E734
+text = "void (*w64_sv4[])(uint8_t*, recomp_context*) = {func_8005A3F4, func_800783D0, func_80086A00, func_8007A380, func_8005A258, func_80059BDC, func_80059990, func_800599BC, func_80059BF0, osContStartReadData_recomp, osRecvMesg_recomp, osContGetReadData_recomp}; w64_race_exit(rdram, ctx, w64_sv4, 2);"
+
+[[patches.hook]]
+func = "func_8005BFE8"
+before_vram = 0x8005BFE8
+text = "w64_autoload(rdram, ctx, func_80059F44, func_80059D38, func_80059D64, func_8005A0F8, MEM_W(0, (gpr)(int32_t)0x8009238C), 0x8005BFE8);"
+
+[[patches.hook]]
+func = "func_8005C770"
+before_vram = 0x8005C770
+text = "w64_autoload(rdram, ctx, func_80059F44, func_80059D38, func_80059D64, func_8005A0F8, MEM_W(0, (gpr)(int32_t)0x8009238C), 0x8005C770);"
+
+[[patches.hook]]
+func = "func_8005960C"
+before_vram = 0x8005960C
+text = "w64_autoload(rdram, ctx, func_80059F44, func_80059D38, func_80059D64, func_8005A0F8, MEM_W(0, (gpr)(int32_t)0x8009238C), 0x8005960C);"
+
+[[patches.hook]]
+func = "func_80052B3C"
+before_vram = 0x80052B3C
+text = "w64_autoload(rdram, ctx, func_80059F44, func_80059D38, func_80059D64, func_8005A0F8, MEM_W(0, (gpr)(int32_t)0x8009238C), 0x80052B3C);"
+
+[[patches.hook]]
+func = "func_80052334"
+before_vram = 0x80052334
+text = "w64_autoload(rdram, ctx, func_80059F44, func_80059D38, func_80059D64, func_8005A0F8, MEM_W(0, (gpr)(int32_t)0x8009238C), 0x80052334);"
+
+[[patches.hook]]
+func = "func_800522A0"
+before_vram = 0x800522A0
+text = "w64_autoload(rdram, ctx, func_80059F44, func_80059D38, func_80059D64, func_8005A0F8, MEM_W(0, (gpr)(int32_t)0x8009238C), 0x800522A0);"
+
+[[patches.hook]]
+func = "func_800518DC"
+before_vram = 0x800518DC
+text = "w64_autoload(rdram, ctx, func_80059F44, func_80059D38, func_80059D64, func_8005A0F8, MEM_W(0, (gpr)(int32_t)0x8009238C), 0x800518DC);"
+
+[[patches.hook]]
+func = "func_80050F10"
+before_vram = 0x80050F10
+text = "w64_autoload(rdram, ctx, func_80059F44, func_80059D38, func_80059D64, func_8005A0F8, MEM_W(0, (gpr)(int32_t)0x8009238C), 0x80050F10);"
+
+[[patches.hook]]
+func = "func_80050CD0"
+before_vram = 0x80050CD0
+text = "w64_autoload(rdram, ctx, func_80059F44, func_80059D38, func_80059D64, func_8005A0F8, MEM_W(0, (gpr)(int32_t)0x8009238C), 0x80050CD0);"
+
+[[patches.hook]]
+func = "func_80050A6C"
+before_vram = 0x80050A6C
+text = "w64_autoload(rdram, ctx, func_80059F44, func_80059D38, func_80059D64, func_8005A0F8, MEM_W(0, (gpr)(int32_t)0x8009238C), 0x80050A6C);"
+
+[[patches.hook]]
+func = "func_80049B6C"
+before_vram = 0x80049CB0
+text = "MEM_W(0, ctx->r17) = 0;"
+
+[[patches.hook]]
+func = "func_80049D08"
+before_vram = 0x80049DBC
+text = "MEM_W(0, ctx->r19) = 0;"
+
+[[patches.hook]]
+func = "func_80049AA8"
+before_vram = 0x80049AC4
+text = "if (w64_rumble_enabled()) ctx->r2 = 1;"
+
+[[patches.hook]]
+func = "func_80049B0C"
+before_vram = 0x80049B28
+text = "if (w64_rumble_enabled()) ctx->r2 = 1;"
+
+[[patches.hook]]
+func = "func_80017760"
+before_vram = 0x80017914
+text = "w64_force_draw_dist(rdram, ctx);"
+
+[[patches.hook]]
+func = "func_800651EC"
+before_vram = 0x80065888
+text = "w64_sky_blend(rdram);"
+
+[[patches.hook]]
+func = "func_80065890"
+before_vram = 0x80065BA8
+text = "w64_sky_blend(rdram);"
+
+[[patches.hook]]
+func = "func_800651EC"
+before_vram = 0x800651EC
+text = "if (w64_cheat(0)) { ctx->r2 = ctx->r5; return; }"
+
+[[patches.hook]]
+func = "func_80065890"
+before_vram = 0x80065890
+text = "if (w64_cheat(0)) { ctx->r2 = ctx->r5; return; }"
+
+[[patches.hook]]
+func = "func_80020F30"
+before_vram = 0x80020F30
+text = "if (w64_cheat(1)) return;"
+
+[[patches.hook]]
+func = "func_800339C0"
+before_vram = 0x80033C1C
+text = "if (w64_cheat(3) && (int32_t)ctx->r5 < 2398) ctx->r5 = (gpr)2398;"
+
+[[patches.hook]]
+func = "func_80042764"
+before_vram = 0x80042C6C
+text = "if (w64_cheat(13) && (int32_t)ctx->r4 > 0) ctx->r2 = (gpr)(int32_t)0x00FFFFFF;"
+
+[[patches.hook]]
+func = "func_80020F30"
+before_vram = 0x80022EB4
+text = "if (w64_cheat(14)) { uint32_t me = (uint32_t)ctx->r17, sb = (uint32_t)MEM_W(0xA0A4, (gpr)(int32_t)0x800A0000); uint32_t pi[4] = {(uint32_t)MEM_W(0x5E2C, (gpr)(int32_t)0x800A0000), (uint32_t)MEM_W(0x9F8C, (gpr)(int32_t)0x800A0000), (uint32_t)MEM_W(0x9F90, (gpr)(int32_t)0x800A0000), (uint32_t)MEM_W(0x9F94, (gpr)(int32_t)0x800A0000)}; for (int k = 0; k < 4; k++) if (pi[k] < 16 && me == sb + pi[k] * 0x108u) ctx->r2 = ctx->r3; }"
+
+[[patches.hook]]
+func = "func_8001DB1C"
+before_vram = 0x8001E0F8
+text = "if (w64_cheat(16)) { int32_t nx = (int16_t)MEM_H(0x8, ctx->r18), ny = (int16_t)MEM_H(0xA, ctx->r18), nz = (int16_t)MEM_H(0xC, ctx->r18); double l = __builtin_sqrt((double)nx * nx + (double)ny * ny + (double)nz * nz); if (l > 1.0) { MEM_W(0x30, ctx->r29) = (int32_t)MEM_W(0x30, ctx->r29) + (int32_t)(-nx * 30000.0 / l); ctx->r3 = (gpr)(int32_t)((int32_t)ctx->r3 + (int32_t)(-ny * 30000.0 / l) - 30000); ctx->r5 = (gpr)(int32_t)((int32_t)ctx->r5 + (int32_t)(-nz * 30000.0 / l)); } }"
+
+[[patches.hook]]
+func = "func_80063274"
+before_vram = 0x80063274
+text = "(void)w64_cheat(100);"
+
+[[patches.hook]]
+func = "func_80057528"
+before_vram = 0x80058690
+text = "{ ctx->r3 = S32(0X8009 << 16); ctx->r2 = S32(0X8009 << 16); ctx->r2 = MEM_B(ctx->r2, 0X2390); ctx->r3 = ADD32(ctx->r3, 0X2B64); ctx->r2 = S32(ctx->r2 << 6); ctx->r2 = ADD32(ctx->r2, ctx->r3); ctx->r4 = MEM_W(ctx->r2, 0X28); func_800518C0(rdram, ctx); func_80049D08(rdram, ctx); ctx->r4 = S32(0X800A << 16); ctx->r4 = ADD32(ctx->r4, -0X4630); ctx->r2 = S32(0X8009 << 16); MEM_B(0X50D0, ctx->r2) = 0; osContStartReadData_recomp(rdram, ctx); ctx->r4 = S32(0X800B << 16); ctx->r4 = ADD32(ctx->r4, -0X5EF8); osContGetReadData_recomp(rdram, ctx); ctx->r2 = S32(0X8009 << 16); MEM_W(0X50C8, ctx->r2) = 0; goto L_80059058; }"
+
+[[patches.hook]]
+func = "func_80043A08"
+before_vram = 0x80043A4C
+text = "{ uint32_t w64m = (uint32_t)w64_cheat(17); if (w64m) { uint32_t me = (uint32_t)ctx->r17, np = (uint32_t)MEM_B(0x5B30, (gpr)(int32_t)0x800C0000); uint32_t pi[4] = {(uint32_t)MEM_W(0x5E2C, (gpr)(int32_t)0x800A0000), (uint32_t)MEM_W(0x9F8C, (gpr)(int32_t)0x800A0000), (uint32_t)MEM_W(0x9F90, (gpr)(int32_t)0x800A0000), (uint32_t)MEM_W(0x9F94, (gpr)(int32_t)0x800A0000)}; int hum = 1; for (uint32_t k = 0; k < 4 && (k == 0 || k < np); k++) if (pi[k] < 16 && me == pi[k]) hum = 1; if (hum) { uint32_t ids[20]; int n = 0; uint32_t wt[20], tot = 0; for (int i = 1; i < 20; i++) { wt[i] = (w64m & (1u << i)) ? (uint32_t)w64_cheat(20 + i) : 0u; if (wt[i] == 0 && (w64m & (1u << i))) wt[i] = 1u; ids[n++] = (uint32_t)i; tot += wt[i]; } if (tot > 0) { static uint32_t w64s = 0x9E3779B9u; w64s ^= w64s << 13; w64s ^= w64s >> 17; w64s ^= w64s << 5; uint32_t rr = w64s % tot, w = 19u; for (int i = 1; i < 20; i++) { if (rr < wt[i]) { w = (uint32_t)i; break; } rr -= wt[i]; } MEM_B(0xBE, ctx->r16) = (uint8_t)w; MEM_B(0xBF, ctx->r16) = (uint8_t)w; goto L_80043ACC; } } } }"
+
+[[patches.hook]]
+func = "func_800402CC"
+before_vram = 0x80040404
+text = "if (w64_cheat(17)) ctx->r2 = 1;"
+
+[[patches.hook]]
+func = "func_800402CC"
+before_vram = 0x800404D4
+text = "if (w64_cheat(17)) ctx->r2 = 1;"
+
+[[patches.hook]]
+func = "func_800402CC"
+before_vram = 0x8004042C
+text = "if (w64_cheat(17)) { ctx->r4 = ctx->r21; ctx->r5 = ctx->r16; func_80043A08(rdram, ctx); ctx->r18 = ADD32(ctx->r18, 0x14); goto L_80040438; }"
+
+[[patches.hook]]
+func = "func_800402CC"
+before_vram = 0x800404FC
+text = "if (w64_cheat(17)) { ctx->r4 = ctx->r21; ctx->r5 = ctx->r16; func_80043A08(rdram, ctx); ctx->r18 = ADD32(ctx->r18, -0x14); goto L_80040508; }"
+
+[[patches.hook]]
+func = "func_800110A0"
+before_vram = 0x8001116C
+text = "{ int32_t w64k = w64_cheat(18); if (w64k > 0) MEM_W(0x1D8, ctx->r29) = (int32_t)((int64_t)(int32_t)MEM_W(0x1D8, ctx->r29) * w64k / 100); }"
+
+[[patches.hook]]
+func = "func_800110A0"
+before_vram = 0x80011C64
+text = "if (w64_cheat(18) > 0) ctx->r2 = ((int32_t)ctx->r18 < (int32_t)MEM_W(0x1D8, ctx->r29) + 1700) ? 1 : 0;"
+
+[[patches.hook]]
+func = "func_8004FA30"
+before_vram = 0x8004FA30
+text = "if ((uint32_t)ctx->r5 == 0) return;"
+
+[[patches.hook]]
+func = "func_80029A70"
+before_vram = 0x80029A70
+text = "(void)w64_cheat(0x7FFFFFFF);"
+
+[[patches.hook]]
+func = "func_800110A0"
+before_vram = 0x80011C3C
+text = "if ((MEM_H(0xB0, ctx->r17) & 0x100) && (uint32_t)MEM_W(-0x5FDC, (gpr)(int32_t)0x800B0000) != 3u) { uint32_t gk = (uint32_t)MEM_H(0x2, ctx->r17) & 15u; uint32_t gp = (uint32_t)w64_cheat((1 << 29) | (int)gk); if (!gp) { uint32_t sr4 = (uint32_t)ctx->r4, s40 = (uint32_t)MEM_W(-0x5540, (gpr)(int32_t)0x80090000), s3c = (uint32_t)MEM_W(-0x553C, (gpr)(int32_t)0x80090000); ctx->r4 = ctx->r19; func_800146CC(rdram, ctx); gp = (uint32_t)MEM_W(-0x5540, (gpr)(int32_t)0x80090000); MEM_W(-0x5540, (gpr)(int32_t)0x80090000) = (int32_t)s40; MEM_W(-0x553C, (gpr)(int32_t)0x80090000) = (int32_t)s3c; ctx->r4 = (int32_t)sr4; if (gp) (void)w64_cheat((1 << 30) | (int)(gk << 24) | (int)(gp & 0xFFFFFFu)); } if (gp) ctx->r5 = (int32_t)gp; }"
+
+[[patches.hook]]
+func = "func_800110A0"
+before_vram = 0x80011294
+text = "if (w64_cheat(19)) { uint32_t me = (uint32_t)ctx->r19, np = (uint32_t)MEM_B(0x5B30, (gpr)(int32_t)0x800C0000); uint32_t pi[4] = {(uint32_t)MEM_W(0x5E2C, (gpr)(int32_t)0x800A0000), (uint32_t)MEM_W(0x9F8C, (gpr)(int32_t)0x800A0000), (uint32_t)MEM_W(0x9F90, (gpr)(int32_t)0x800A0000), (uint32_t)MEM_W(0x9F94, (gpr)(int32_t)0x800A0000)}; int hum = 0; for (uint32_t k = 0; k < 4 && (k == 0 || k < np); k++) if (pi[k] < 16 && me == pi[k]) hum = 1; if (!hum && me < 15) { int16_t b = (int16_t)MEM_H(-0x5188 + 2 * (9 + (int32_t)(me % 3)), (gpr)(int32_t)0x80090000); MEM_H(0x0, ctx->r17) = b; MEM_H(0x2, ctx->r17) = (int16_t)(b + 15); MEM_H(0x4, ctx->r17) = (int16_t)(b + 30); } }"
+
+[[patches.hook]]
+func = "func_80012760"
+before_vram = 0x8001320C
+text = "if (w64_cheat(19)) { uint32_t me = (uint32_t)(uint16_t)ctx->r19, np = (uint32_t)MEM_B(0x5B30, (gpr)(int32_t)0x800C0000); uint32_t pi[4] = {(uint32_t)MEM_W(0x5E2C, (gpr)(int32_t)0x800A0000), (uint32_t)MEM_W(-0x6074, (gpr)(int32_t)0x800B0000), (uint32_t)MEM_W(-0x6070, (gpr)(int32_t)0x800B0000), (uint32_t)MEM_W(-0x606C, (gpr)(int32_t)0x800B0000)}; int hum = 0; for (uint32_t k = 0; k < 4 && (k == 0 || k < np); k++) if (pi[k] < 16 && me == pi[k]) hum = 1; if (!hum && me < 15) ctx->r6 = 3; }"
+
+[[patches.hook]]
+func = "func_80040984"
+before_vram = 0x80040984
+text = "if (w64_cheat(19)) { uint32_t me = (uint32_t)ctx->r4, np = (uint32_t)MEM_B(0x5B30, (gpr)(int32_t)0x800C0000); uint32_t pi[4] = {(uint32_t)MEM_W(0x5E2C, (gpr)(int32_t)0x800A0000), (uint32_t)MEM_W(-0x6074, (gpr)(int32_t)0x800B0000), (uint32_t)MEM_W(-0x6070, (gpr)(int32_t)0x800B0000), (uint32_t)MEM_W(-0x606C, (gpr)(int32_t)0x800B0000)}; int hum = 0; for (uint32_t k = 0; k < 4 && (k == 0 || k < np); k++) if (pi[k] < 16 && me == pi[k]) hum = 1; if (!hum && me < 15) ctx->r4 = 9; }"
+
+[[patches.hook]]
+func = "func_800372B8"
+before_vram = 0x800372B8
+text = "if (w64_cheat(8) && (int32_t)ctx->r6 != MEM_W(0, (gpr)(int32_t)0x800A5E2C) && (int32_t)ctx->r6 != MEM_W(0, (gpr)(int32_t)0x800A9F8C) && (int32_t)ctx->r6 != MEM_W(0, (gpr)(int32_t)0x800A9F90) && (int32_t)ctx->r6 != MEM_W(0, (gpr)(int32_t)0x800A9F94)) return;"
+
+[[patches.hook]]
+func = "func_8001DB1C"
+before_vram = 0x8001DB1C
+text = "w64_spd_begin(rdram, (uint32_t)ctx->r4);"
+
+[[patches.hook]]
+func = "func_8001DB1C"
+before_vram = 0x8001ECB4
+text = "w64_spd_end(rdram);"
+
+[[patches.hook]]
+func = "func_8002D350"
+before_vram = 0x8002D350
+text = "uint32_t w64_dl0 = (uint32_t)MEM_W(0X20, ctx->r29);"
+
+[[patches.hook]]
+func = "func_8002D350"
+before_vram = 0x80030A14
+text = "if (w64_hud_off()) ctx->r2 = (gpr)(int32_t)w64_dl0;"
+
+[[patches.hook]]
+func = "func_8006E1B0"
+before_vram = 0x8006E27C
+text = "if (w64_ui_hidden(1)) ctx->r20 = 0;"
+
+[[patches.hook]]
+func = "func_8006EF48"
+before_vram = 0x8006EF48
+text = "if (w64_ui_hidden(0)) { ctx->r2 = (gpr)(int32_t)MEM_W(0X10, ctx->r29); return; }"
+
+[[patches.hook]]
+func = "func_80049094"
+before_vram = 0x80049094
+text = "if (w64_hud_off()) { ctx->r2 = (gpr)(int32_t)MEM_W(0X10, ctx->r29); return; }"
+
+[[patches.hook]]
+func = "func_8006F508"
+before_vram = 0x8006F508
+text = "if (w64_ui_hidden(0)) { ctx->r2 = ctx->r5; return; }"
+
+[[patches.hook]]
+func = "func_8006F268"
+before_vram = 0x8006F268
+text = "if (w64_ui_hidden(0)) { ctx->r2 = (gpr)(int32_t)MEM_W(0X14, ctx->r29); return; }"

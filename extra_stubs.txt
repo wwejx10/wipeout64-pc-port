@@ -1,0 +1,4 @@
+# Funkcje dodane recznie lub automatycznie (kandydaci na libultra - zastapi je runtime)
+func_8007BA34
+func_8007C58C
+func_800844E8

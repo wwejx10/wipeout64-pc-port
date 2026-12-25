@@ -1,0 +1,67 @@
+name: Wipeout 64 (USA) Rev 00
+sha1: 54e4795aba4fc326f79d0703ffdb51a212dd4b5c
+options:
+  basename: wipeout64
+  target_path: baserom.z64
+  base_path: .
+  platform: n64
+  compiler: GCC
+  header_encoding: ASCII
+  find_file_boundaries: False
+  create_undefined_funcs_auto: True
+  create_undefined_syms_auto: True
+  symbol_addrs_path: symbol_addrs.txt
+  asm_path: asm
+  src_path: src
+  build_path: build
+  ld_script_path: wipeout64.ld
+segments:
+  - name: header
+    type: header
+    start: 0x0
+  - name: ipl3
+    type: bin
+    start: 0x40
+  - name: boot
+    type: code
+    start: 0x1000
+    vram: 0x80000400
+    subsegments:
+      - [0x1000,  asm, boot]         # entrypoint + 2 male funkcje (do 0x10F4)
+  - name: rodata_a
+    type: code
+    start: 0x10F4
+    vram: 0x800004F4
+    subsegments:
+      - [0x10F4,  data, rodata_a]    # napisy (audio.c, gfx.c...), tablice skokow
+  - name: idle
+    type: code
+    start: 0x9840
+    vram: 0x80008C40
+    subsegments:
+      - [0x9840,  asm, idle]         # 'j self; nop' - petla zawieszajaca (42 wywolania jal)
+      - [0x9848,  data, pad8]        # 8 bajtow smieci przed pierwsza funkcja
+  - name: main
+    type: code
+    start: 0x9850
+    vram: 0x80008C50
+    subsegments:
+      - [0x9850,  asm, code]         # glowny kod gry + libultra (do 0x88910)
+  - name: ucode_data
+    type: code
+    start: 0x88910
+    vram: 0x80087D10
+    # BSS z petli czyszczacej w entrypoint: 0x800986F0 - 0x800FF0E0
+    bss_size: 0x669F0
+    subsegments:
+      - [0x88910, data, ucode_data]  # mikrokody F3DLX/L3DEX/audio i dane
+      - [0x992F0, bss]
+  - name: assets_audio
+    type: bin
+    start: 0x992F0
+    vram: 0x90000000                 # sztuczny adres, zeby nie nakladac sie na RAM gry
+  - name: assets_rest
+    type: bin
+    start: 0x3C0000
+    vram: 0x90400000
+  - [0x800000]
