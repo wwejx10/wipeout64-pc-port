@@ -6,7 +6,8 @@ Port **Wipeout 64 (USA, Rev 00)** na PC zbudowany na [N64Recomp](https://github.
 - Klawiatura, pad (wibracje), do 4 graczy, mapowanie przycisków w launcherze.
 - Renderer RT64 (Vulkan / Direct3D 12), zapis Controller Pak (`wipeout64_pak.bin`).
 - Launcher (PL / EN / UK): ustawienia obrazu, dźwięku i sterowania oraz kreator rekompilujący grę z Twojego ROM-u.
-- Zakładka kodów: nieskończona energia/czas/bronie, pula losowych broni z wagami, wolna kamera, zasięg rysowania statków, Phantom Pain (SI jeździ Piranhą II) i inne.
+- Kamera wsteczna (dodatek portu): przytrzymaj C-prawo (klawisz `L` / R1 na padzie), dla 1–4 graczy.
+- Zakładka kodów: nieskończona energia/czas/bronie, pula losowych broni z wagami, wolna kamera, zasięg rysowania statków, liczba okrążeń (1–5), Phantom Pain (SI jeździ Piranhą II) i inne.
 
 ## Budowa (skrót)
 1. Sklonuj to repozytorium oraz obok, w `port/`, `Zelda64Recomp` wraz z podmodułami (dostarcza `lib/rt64` i `lib/N64ModernRuntime`).

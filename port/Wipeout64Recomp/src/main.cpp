@@ -326,6 +326,8 @@ static void poll_input() {
 
 extern "C" long long w64_input_block_until_ms;
 
+static std::atomic<int> g_rear_held[4];   // kamera wsteczna: C-prawo (gracz 1) przytrzymany
+extern "C" int w64_rear_held(int p) { return (p >= 0 && p < 4) ? g_rear_held[p].load(std::memory_order_relaxed) : 0; }
 static bool get_input(int controller_num, uint16_t* buttons, float* x, float* y) {
     if (controller_num < 0 || controller_num >= W64_MAX_PADS) {
         return false;
@@ -364,6 +366,7 @@ static bool get_input(int controller_num, uint16_t* buttons, float* x, float* y)
     if (w64_input_block_until_ms > 0 && std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count() < w64_input_block_until_ms) {
         b = 0; sx = 0.0f; sy = 0.0f;                  // wczytywanie zapisu po Start na ekranie tytulowym - ignorujemy wejscie
     }
+    if (controller_num < 4) g_rear_held[controller_num].store((b & (uint16_t)w64cfg::mask(w64cfg::IN_CRIGHT)) ? 1 : 0, std::memory_order_relaxed);
     *buttons = b;
     *x = std::clamp(sx, -1.0f, 1.0f);
     *y = std::clamp(sy, -1.0f, 1.0f);

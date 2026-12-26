@@ -8,7 +8,8 @@ Polish version: [README.pl.md](README.pl.md). Research notes: [docs/](docs/00_ST
 - Keyboard, gamepad (rumble) and up to 4 players, remappable in the launcher.
 - RT64 renderer (Vulkan / Direct3D 12), Controller Pak save file (`wipeout64_pak.bin`).
 - Launcher (Polish / English / Ukrainian) with graphics, audio and controls settings and an in-launcher setup that recompiles the game from your ROM.
-- Optional cheats tab: infinite energy/time/weapons, weapon pool with weights, free camera, ship draw range, Phantom Pain (AI drives Piranha II) and more.
+- Rear-view camera (port addition): hold C-right (keyboard `L` / pad R1), 1–4 players.
+- Optional cheats tab: infinite energy/time/weapons, weapon pool with weights, free camera, ship draw range, lap count (1–5), Phantom Pain (AI drives Piranha II) and more.
 
 ## Building (overview)
 1. Clone this repository and, next to it under `port/`, `Zelda64Recomp` with its submodules (it provides `lib/rt64` and `lib/N64ModernRuntime`).

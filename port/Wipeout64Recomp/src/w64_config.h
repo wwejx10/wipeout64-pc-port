@@ -29,7 +29,7 @@ inline const InputInfo& info(int i) {
         {"CUP", "C góra", "Zmiana widoku kamery."},
         {"CDOWN", "C dół", "Upuszczenie broni."},
         {"CLEFT", "C lewo", "Brak funkcji w grze."},
-        {"CRIGHT", "C prawo", "Brak funkcji w grze."},
+        {"CRIGHT", "C prawo", "Kamera wsteczna (przytrzymaj) - dodatek portu."},
         {"SUP", "Drążek góra", "Pochylenie statku w dół/góra; w menu: kursor w górę."},
         {"SDOWN", "Drążek dół", "Pochylenie statku; w menu: kursor w dół."},
         {"SLEFT", "Drążek lewo", "Skręt w lewo; w menu: kursor w lewo."},
@@ -74,6 +74,7 @@ inline void set_defaults_input(Config& c) {
         p.bind[IN_DLEFT] = {"pad:dpleft"}; p.bind[IN_DRIGHT] = {"pad:dpright"};
         p.bind[IN_SLEFT] = {"axis:leftx-"}; p.bind[IN_SRIGHT] = {"axis:leftx+"};
         p.bind[IN_SUP] = {"axis:lefty-"};   p.bind[IN_SDOWN] = {"axis:lefty+"};
+        p.bind[IN_CRIGHT] = {"pad:rightshoulder"};   // kamera wsteczna: R1 (jak w WipEout Omega Collection)
         p.pad = "auto"; p.rumble = true;
     }
     Player& p = c.p[0];   // klawiatura domyslnie tylko dla gracza 1
@@ -131,7 +132,7 @@ inline bool load(Config& c, const char* path) {
             if (k == "fps") c.fps = std::atoi(v.c_str()) == 30 ? 30 : 60;
             else if (k == "renderer") c.renderer = v;
             else if (k == "resolution") { int v2 = std::atoi(v.c_str()); if (v2 >= 240 && v2 <= 4320) c.res_h = v2; }
-            else if (k == "draw_sections") c.draw_sections = std::clamp(std::atoi(v.c_str()), 5, 40);
+            else if (k == "draw_sections") c.draw_sections = std::clamp(std::atoi(v.c_str()), 5, 35);
             else if (k == "fullscreen") c.fullscreen = std::atoi(v.c_str()) != 0;
         } else if (sec == "game") {
             if (k == "rom") c.rom = v;

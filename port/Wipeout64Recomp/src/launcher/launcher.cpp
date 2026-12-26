@@ -1045,6 +1045,8 @@ static bool g_ch[kNC];
 static bool g_spd_on = false;   // g_spd = mnożnik prędkości w %
 static int g_spd = 150;
 static bool g_gs_on = false;    // tempo gry w % (100 = normalne)
+static bool g_laps_on = false;  // liczba okrazen (cheat 'laps'), g_laps = 1..9
+static int g_laps = 3;
 // Pula losowych broni: maska bitowa (bit = numer broni); zapis w sekcji [pool], do gry trafia jako weaponpool=<maska> w sekcji [cheats] (tylko gdy opcja wlaczona)
 static bool g_pool_on = false;
 static int g_pw[20] = {0, 1, 2, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0};   // waga broni (indeks = numer broni, 0 = wylaczona); domyslnie jak w grze: Missiles x2
@@ -1087,13 +1089,14 @@ static void pool_load() {
 }
 static void cheats_load() {
     for (bool& b : g_ch) b = false;
-    g_spd_on = false; g_gs_on = false; g_sd = 250;
+    g_spd_on = false; g_gs_on = false; g_laps_on = false; g_sd = 250;
     const auto ini = ini_read();
     if (const auto* sec = ini_find(ini, "cheats")) for (const std::string& l : *sec) {
         const size_t eq = l.find('='); if (eq == std::string::npos) continue;
         const std::string k = l.substr(0, eq); const int v = std::atoi(l.c_str() + eq + 1);
         for (int i = 0; i < kNC; i++) if (k == kCheats[i].key) g_ch[i] = v != 0;
         if (k == "speed" && v > 0) { g_spd_on = true; g_spd = std::clamp(v, 110, 300); }
+        if (k == "laps" && v > 0) { g_laps_on = true; g_laps = std::clamp(v, 1, 5); }
         if (k == "gamespeed" && v > 0) { g_gs_on = true; g_gs = std::clamp(v, 25, 200); }
         if (k == "shipdraw") g_sd = v > 0 ? std::clamp(v, 100, 300) : 100;
     }
@@ -1106,6 +1109,7 @@ static void cheats_save() {
     for (int i = 0; i < kNC; i++) ch.push_back(std::string(kCheats[i].key) + "=" + (g_ch[i] ? "1" : "0"));
     std::snprintf(b, sizeof b, "speed=%d", g_spd_on ? g_spd : 0); ch.push_back(b);
     std::snprintf(b, sizeof b, "gamespeed=%d", g_gs_on ? g_gs : 0); ch.push_back(b);
+    std::snprintf(b, sizeof b, "laps=%d", g_laps_on ? g_laps : 0); ch.push_back(b);
     std::snprintf(b, sizeof b, "weaponpool=%u", g_pool_on ? pool_mask() : 0u); ch.push_back(b);
     std::snprintf(b, sizeof b, "shipdraw=%d", g_sd); ch.push_back(b);
     if (g_pool_on) for (int i = 1; i < 20; i++) if (g_pw[i] > 0) { std::snprintf(b, sizeof b, "pw%d=%d", i, g_pw[i]); ch.push_back(b); }
@@ -1219,6 +1223,8 @@ static void tab_codes() {
     head("Statek i wyścig"); cb(0); cb(1); cb(12); cb(10); cb(11); cbn = 0;
     ImGui::Checkbox(T("Mnożnik prędkości"), &g_spd_on); Tip("Zwiększa prędkość statku gracza. Przy dużych wartościach statek może przenikać przez ściany.");
     if (g_spd_on) { ImGui::SameLine(300); ImGui::SetNextItemWidth(180); ImGui::SliderInt("##spd", &g_spd, 110, 300, "%d%%"); }
+    ImGui::Checkbox(T("Liczba okrążeń"), &g_laps_on); Tip("Ustawia liczbę okrążeń wyścigu (1–5). Działa od następnego wyścigu (przy starcie wyścigu). Przy włączonym kodzie rekord wyścigu nie jest zapisywany (rekord okrążenia tak).");
+    if (g_laps_on) { ImGui::SameLine(300); ImGui::SetNextItemWidth(180); ImGui::SliderInt("##laps", &g_laps, 1, 5); }
     head("Przeciwnicy (SI)"); cb(8); cb(9); cb(13);
     head("Świat i kamera"); cb(7); cbn = 0;
     ImGui::Checkbox(T("Tempo gry"), &g_gs_on); Tip("Zwalnia lub przyspiesza całą grę (100% = normalnie). Poniżej 100% to slow motion, powyżej przyspieszenie; przy dużych wartościach potrzebny jest mocny komputer.");

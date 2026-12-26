@@ -279,8 +279,10 @@ static uint8_t w64_skip_ents[0x34 * 0x48]; static uint32_t w64_skip_eb = 0;   //
 static const struct { uint32_t a, b; } w64_state_ranges[] = {
     {0x80089000u, 0x80092180u}, {0x800921A0u, 0x80098000u},
     {0x800CDE90u, 0x800CDE94u}, {0x800CE6B8u, 0x800CE6C4u},
-    {0x8009BC40u, 0x8009BC68u}, {0x800A9FF0u, 0x800AA008u}};   // znaczniki checkpointow (D_8009BC48) i D_800A9FF0 - ustawiane przy dodawaniu czasu w HUD
-static uint8_t w64_state_save[0xF000 + 0x100 + 0x60];
+    {0x8009BC40u, 0x8009BC68u}, {0x800A9FF0u, 0x800AA008u},   // znaczniki checkpointow (D_8009BC48) i D_800A9FF0 - ustawiane przy dodawaniu czasu w HUD
+    {0x800AD6F0u, 0x800AD760u},   // liczniki migotania tarczy po trafieniu (zanikaja w rysowaniu, func_8003ED14) - bez cofania zanikaly 2x szybciej
+    {0x800E2720u, 0x800E2F30u}};  // pule czastek (0x800E2720 x30, 0x800E29F0 x8, 0x800E2AB0 x48, wpis 0x18 B): zycie i ruch liczone w rysowaniu (func_80043CC0) - bez cofania 2x szybciej
+static uint8_t w64_state_save[0x10000];   // suma zakresow = 0xF8B0
 static void w64_state_store(uint8_t* r, bool save) {
     // D_8008AEA4 = indeks podwojnego bufora wierzcholkow toru/nieba; gra przelacza go (^1) na koncu KAZDEGO RaceRender (0x8004D414).
     // Cofniecie go po klatce pomijanej sprawialo, ze nastepna klatka rysowala do bufora wciaz czytanego przez GPU => miganie toru. Zachowujemy biezaca wartosc.
@@ -524,6 +526,7 @@ static inline int32_t w64_mid(int32_t a, int32_t b, int32_t lim) {   // (a+b)/2 
 static void w64_rr_begin_core(uint8_t* rdram) {
     w64_cur.active = 0;
     w64_i.anim = *(uint32_t*)(rdram + 0xBEFE4u);
+    *(uint32_t*)(rdram + 0x7FF1F0u) = w64_i.skip ? 1u : 0u;   // flaga dla haka w func_80042764 (gen_toml.py): na klatce pomijanej nie naliczamy obrazen ani eliminacji
     if (!w64_i.ships_valid) return;
     const unsigned players = *w64_p8(rdram, 0x800C5B30u);
     if (w64_i.skip) {
@@ -594,8 +597,20 @@ static void w64_rr_end_core(uint8_t* rdram) {
     }
     if (w64_i.skip && w64_skip_eb) std::memcpy(rdram + w64_skip_eb, w64_skip_ents, sizeof(w64_skip_ents));
     if (w64_i.skip && w64_skip_sp) std::memcpy(rdram + w64_skip_sp, w64_skip_slots, sizeof(w64_skip_slots));
-    if (w64_i.skip && w64_skip_sb && w64_skip_sb == w64_shipbase(rdram)) std::memcpy(rdram + w64_skip_sb, w64_skip_ships, sizeof(w64_skip_ships));
+    if (w64_i.skip && w64_skip_sb && w64_skip_sb == w64_shipbase(rdram)) {
+        // Licznik eliminacji (statek +0xF0, napis ELIMINATIONS w HUD) zwieksza func_80042764 przy zniszczeniu statku, a trafienia pociskow liczy kod rysujacy (RaceRender).
+        // Energia statkow (D_8009BCE0) lezy poza cofanymi zakresami, wiec smiertelny strzal na klatce pomijanej zostawia energie po smierci, a cofniecie tablicy statkow
+        // kasowalo by zaliczona eliminacje (hipoteza; glowna poprawka to hak w func_80042764 - na klatce pomijanej nic sie nie liczy, ten zapis jest tylko zabezpieczeniem).
+        uint32_t kills[16];
+        for (int i = 0; i < 16; i++) kills[i] = *(uint32_t*)(rdram + w64_skip_sb + i * 0x108u + 0xF0u);
+        std::memcpy(rdram + w64_skip_sb, w64_skip_ships, sizeof(w64_skip_ships));
+        for (int i = 0; i < 16; i++) {
+            uint32_t* d = (uint32_t*)(rdram + w64_skip_sb + i * 0x108u + 0xF0u);
+            if ((int32_t)kills[i] > (int32_t)*d) *d = kills[i];
+        }
+    }
     if (w64_i.skip) { if (true) w64_state_store(rdram, false); *(uint32_t*)(rdram + 0xBEFE4u) = w64_i.anim; }
+    *(uint32_t*)(rdram + 0x7FF1F0u) = 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -701,14 +716,85 @@ static void w64_fc_end(uint8_t* rdram) {
     *w64_w(rdram, 0x800CBAF0u + 4) = (int32_t)w64_fc.sv_sec;
     w64_cam_dirty(rdram, w64_fc.sv_node);
 }
-extern "C" void w64_rr_begin(uint8_t* rdram) { w64_rr_begin_core(rdram); w64_fc_begin(rdram); }
-extern "C" void w64_rr_end(uint8_t* rdram) { w64_fc_end(rdram); w64_rr_end_core(rdram); }
+
+// ---------------------------------------------------------------------------
+// Kamera wsteczna (przytrzymany C-prawo, gracze 1-4; docs/79_kamera_wsteczna.md). Gra sama wybiera kierunek rysowania toru wg kata kamery wzgledem toru
+// (func_80028A10: 1 przod, 2 tyl, 4/8 boki; DrawTrackForPlayer: kod 2 -> func_80016E34 z a3 = 2 = po wskaznikach "poprzednia" +4). Dlatego:
+// pozycja = statek + 15% drogi do kamery poscigowej, macierz = obrot o 180 st. wokol "gory" (prawo i przod ze znakiem minus), kat kamery (cam+8) += 0x800,
+// sekcja startowa (cam+4) = sekcja gry przesunieta o 5 w przod (+8), zeby rysowac takze odcinek obok i przed statkiem. Stan gry przywracany w w64_rv_end. Statek i poswiate silnika wlasnego gracza chowaja haki w gen_toml.py (maska 0x807FF204).
+extern "C" int w64_rear_held(int player);
+static struct RV { bool saved = false; uint32_t node = 0, par = 0, sec = 0; int32_t pos[3]; int16_t mat[9]; int16_t ang = 0; } w64_rv[4];
+static void w64_rv_begin(uint8_t* rdram) {
+    *(uint32_t*)(rdram + 0x7FF204u) = 0;
+    {   // maska graczy trzymajacych C-prawo: czytana przez hak w func_80027228 (Rear Lock, docs/80-81); zostaje do nastepnej klatki, bo logika gry liczy sie poza renderem
+        uint32_t held = 0; const unsigned np = *w64_p8(rdram, 0x800C5B30u);
+        for (unsigned pl = 0; pl < np && pl < 4; pl++) if (w64_rear_held((int)pl)) held |= 1u << pl;
+        *(uint32_t*)(rdram + 0x7FF208u) = held;
+    }
+    for (int i = 0; i < 4; i++) w64_rv[i].saved = false;
+    if (w64_fc.active) return;
+    uint32_t rear_mask = 0;
+    const unsigned players = *w64_p8(rdram, 0x800C5B30u);
+    const uint32_t sb = w64_shipbase(rdram);
+    if (!sb) return;
+    for (unsigned pl = 0; pl < players && pl < 4; pl++) {
+        if (!w64_rear_held((int)pl)) continue;
+        RV& rv = w64_rv[pl];
+        const uint32_t node = w64_cam_node(rdram, (int)pl), par = node ? w64_cam_par(rdram, node) : 0;
+        const uint32_t pi = (pl == 0) ? *(uint32_t*)(rdram + 0xA5E2Cu) : *(uint32_t*)(rdram + 0xA9F8Cu + 4u * (pl - 1));
+        if (!node || !par || pi >= 16) continue;
+        const uint32_t camb = 0x800CBAF0u + 0x1Cu * pl, sh = 0x80000000u + sb + pi * 0x108u;
+        for (int k = 0; k < 3; k++) rv.pos[k] = *w64_w(rdram, node + 0x14 + 4 * k);
+        for (int k = 0; k < 9; k++) rv.mat[k] = *w64_h(rdram, par + 2 * k);
+        rv.node = node; rv.par = par; rv.sec = (uint32_t)*w64_w(rdram, camb + 4); rv.ang = *w64_h(rdram, camb + 8); rv.saved = true;
+        const int32_t S[3] = {*w64_w(rdram, sh + 0x44), *w64_w(rdram, sh + 0x48), *w64_w(rdram, sh + 0x4C)};
+        int32_t P[3];
+        for (int k = 0; k < 3; k++) { const int32_t C = -2 * rv.pos[k]; P[k] = S[k] + (int32_t)((int64_t)(C - S[k]) * 15 / 100); }
+        for (int k = 0; k < 3; k++) *w64_w(rdram, node + 0x14 + 4 * k) = (-P[k]) >> 1;
+        for (int k = 0; k < 9; k++) *w64_h(rdram, par + 2 * (uint32_t)k) = (k < 3 || k >= 6) ? (int16_t)(-rv.mat[k]) : rv.mat[k];
+        *w64_h(rdram, camb + 8) = (int16_t)(rv.ang + 0x800);
+        uint32_t sc = rv.sec;
+        for (int i = 0; i < 5; i++) { if (!w64_fc_ptr(sc)) break; const uint32_t n = (uint32_t)*w64_w(rdram, sc + 8); if (!w64_fc_ptr(n)) break; sc = n; }
+        *w64_w(rdram, camb + 4) = (int32_t)sc;
+        w64_cam_dirty(rdram, node);
+        rear_mask |= 1u << pl;
+    }
+    *(uint32_t*)(rdram + 0x7FF204u) = rear_mask;   // maska graczy w kamerze wstecznej: haki w func_800110A0 i func_80071E9C (gen_toml.py) ukrywaja ich statek i poswiate silnika
+}
+static void w64_rv_end(uint8_t* rdram) {
+    *(uint32_t*)(rdram + 0x7FF204u) = 0;
+    for (unsigned pl = 0; pl < 4; pl++) {
+        RV& rv = w64_rv[pl];
+        if (!rv.saved) continue;
+        rv.saved = false;
+        for (int k = 0; k < 3; k++) *w64_w(rdram, rv.node + 0x14 + 4 * k) = rv.pos[k];
+        for (int k = 0; k < 9; k++) *w64_h(rdram, rv.par + 2 * k) = rv.mat[k];
+        *w64_h(rdram, 0x800CBAF0u + 0x1Cu * pl + 8) = rv.ang;
+        *w64_w(rdram, 0x800CBAF0u + 0x1Cu * pl + 4) = (int32_t)rv.sec;
+        w64_cam_dirty(rdram, rv.node);
+    }
+}
+extern "C" void w64_rr_begin(uint8_t* rdram) { w64_rr_begin_core(rdram); w64_fc_begin(rdram); w64_rv_begin(rdram); }
+// Zabezpieczenie zasiegu rysowania (docs/77): gdy pula macierzy ramki (204 wpisy, D_800A0F34) albo bufor DL ramki (zadania RSP, ~17 KB; hak na func_8004D470 w gen_toml.py
+// zapisuje max uzycie pod 0x807FF1F4) zbliza sie do limitu, tymczasowo zmniejszamy liczbe rysowanych sekcji toru (w64_draw_cut, uzywane w w64_force_draw_dist).
+static int w64_draw_cut = 0;
+static void w64_budget_core(uint8_t* rdram) {
+    static unsigned n = 0; ++n;
+    const uint32_t mp = *(uint32_t*)(rdram + 0xA0F34u);
+    const uint32_t dl = *(uint32_t*)(rdram + 0x7FF1F4u); *(uint32_t*)(rdram + 0x7FF1F4u) = 0;
+    if (mp > 185 || dl > 15500) { w64_draw_cut = std::min(w64_draw_cut + 4, 80); } else if (w64_draw_cut > 0 && (n % 60) == 0) --w64_draw_cut;
+}
+extern "C" void w64_rr_end(uint8_t* rdram) { w64_rv_end(rdram); w64_fc_end(rdram); w64_rr_end_core(rdram); w64_budget_core(rdram); }
 extern "C" int w64_opt_draw_sections();
 extern "C" void w64_force_draw_dist(uint8_t* rdram, recomp_context* ctx) {
     const unsigned players = *w64_p8(rdram, 0x800C5B30u);
     if (players < 1 || players > 4 || (int)ctx->r16 <= 4) return;
     static int ds = 25;
     if (const int v = w64_opt_draw_sections()) ds = v;
+    { static const int cap[5] = {35, 35, 35, 35, 35};   // twardy limit 44: func_80016E34 trzyma liste sekcji w tablicy na stosie od sp+0x38 (48 wpisow do sp+0xF8; ds=90 -> crash 0xC0000005); dodatkowo pula macierzy 204, bufor DL 17368 B (docs/77); zmierzone przy ds=35: 1P mp<=66, 4P mp<=136
+      int e = ds < cap[players] ? ds : cap[players];
+      e -= w64_draw_cut; { const int fl = ds < 22 ? ds : 22; if (e < fl) e = fl; }
+      ctx->r16 = (gpr)e; return; }
     ctx->r16 = (gpr)ds;   // sekcje toru z launchera (Obraz; domyslnie 25 dla 1-4 graczy; oryginal: 1P 22/20, 2P 18, 3P 14, 4P 10); wiecej = spadek FPS w 4P
 }
 extern "C" int w64_opt_fast_start();

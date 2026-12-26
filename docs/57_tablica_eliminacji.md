@@ -1,0 +1,18 @@
+# 57. Tablica stanu eliminacji `0x800A9EC0` (15 statków)
+
+Legenda: [V] = asembler, [I] = wniosek, [?] = nieustalone. Adres: `lui 0x800B` + (−0x6140). Uzupełnia docs 54/56.
+
+## Fakty [V]
+- **Inicjalizacja:** `0x8005B0A8` (pętla 15 × `sw −1`, `func_8005AC14`, początek wyścigu): wszystkie wpisy `= −1` (statek żywy).
+- **Ustawienie przy eliminacji:** (a) `func_80042764` (doc 56): `0x3C` (1 gracz) lub `6` (wielu graczy); (b) **ta sama logika duplikowana w `func_8002033C`** (@0x80020A18/0x80020A2C: przetwarzanie statku, gdy energia przekroczy limit): `0x3C`/`6`, `ship+0xB0 |= 4` (flaga „zniszczony”), `ship+0x10 &= ~4` oraz dla gracza 0 zmiana wskaźnika w `0x800A5E28…` (kamera).
+- **Odczyty:**
+  - `func_8002033C` @0x800203A8: jeśli `tab[statek] ≠ −1` → wywołuje **`func_8001DB1C`** (fizyka/animacja rozbitego statku, 1091 instr.) i kończy przetwarzanie normalnej jazdy (@0x800203D0); jeśli `= −1` → normalna jazda.
+  - HUD `func_8002D350` @0x8002E7D4: `tab & 7 < 4` i `tab ≥ 0x10` → inny wygląd licznika; `func_80030E38` (@0x80031794, 0x80033314): `tab < 8` → rysowanie napisu/odliczania (`func_8002CB40`); `func_800339C0` (@0x80033CBC): `tab == wartość` → ekran po zniszczeniu.
+- **Dekrementacja (wynik poszukiwań):** wszystkie 22 odwołania do `lui 0x800B + (−0x6140…−0x6100)` w całym kodzie to: inicjalizacja (`func_8005AC14`, `func_8006C678`, `func_8004A660` @0x8004A6BC), zapis `0x3C/6` (`func_80042764`, `func_8002033C`) i odczyty (`func_8002033C`, HUD `func_8002D350`, `func_80030E38`, `func_800339C0`, `func_8004A660`). **Żadnej instrukcji dekrementującej nie znaleziono** – wartości 0x3C/6 są stałymi stanu, a HUD porównuje je z `6`, `<8`, `&7`, `≥0x10` (maszyna stanów sterowana zewnętrznie, np. przez `func_8001DB1C`/HUD przez wskaźnik) [?]. Poprzednio: nie znaleziona przez `lui`+offset (wpisy zmieniane przez wskaźnik w pętli) [?] – kandydaci: `func_8001DB1C` (rozbity statek), `func_80030E38`/`func_800339C0` (HUD, zapisy przez wskaźnik).
+
+## Wnioski [I]
+- Stan `−1` = „żywy”; wartość ≥ 0 = „zniszczony, odliczanie” (60 kroków = 2 s w 1 graczu, 6 kroków w multi); po zakończeniu odliczania statek jest odtwarzany (respawn) – dokładny mechanizm w `func_8001DB1C`/`func_80030E38` [?].
+- Tablica leży w `0x800A9EC0` – **poza zakresami cofania** (`w64_state_ranges`: `0x800A9FF0–0x800AA008` jest tuż obok, ale nie obejmuje). Zmiany wykonuje `func_80042764` (blokowana hakiem na klatce skip) oraz `func_8002033C`/`func_8001DB1C` (logika statku, uruchamiana tylko w `RaceUpdate`; cała tablica statków jest cofana po klatce skip, ale ta tablica nie). Ryzyko rozjazdu 60 FPS: jeśli dekrementacja odbywa się w ścieżce `RaceRender` (np. HUD `func_80030E38`), odliczanie mogłoby biec 2× szybciej (zob. punkt [?]). **Do zweryfikowania w grze:** czas od zniszczenia do odrodzenia powinien wynosić ~2 s.
+
+## Aktualizacja: brak resetu do −1 [V skan] / wniosek [I]
+Skan funkcji `func_8002033C`, `func_8001DB1C`, `func_80024BF4`, `func_800248D8`, `func_8001EE08` i `func_80020F30` (ShipBehavior_C) pod kątem zapisu stałej −1 przez wskaźnik: **nie znaleziono żadnego zapisu −1 do tablicy poza inicjalizacją** (`func_8005AC14`, `func_8006C678`, `func_8004A660`). Wniosek [I]: zniszczony statek **nie odradza się** – eliminacja jest trwała do końca wyścigu, a wartość 60 (jeden gracz) / 6 (wieloosobowo) to kod stanu pokazywany przez HUD („ELIMINATED”/odliczanie do ekranu końcowego), nie licznik czasu do odrodzenia. Brak dekrementacji jest więc zgodny z tą interpretacją; zniknął też domysł o „2× szybszym odliczaniu” – ryzyko 60 FPS dla tej tablicy: **niskie**. Do potwierdzenia w grze: po zniszczeniu statku gracza ekran końcowy pojawia się po ok. 2 s (60 kroków) [?].

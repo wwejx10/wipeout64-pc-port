@@ -89,7 +89,7 @@ Numery 4, 10, 11 nie występują jako broń do posiadania – to prawdopodobnie 
 ## Potwierdzenia z kodu [V]
 - `D_80091C24` jest flagą kodu „nieskończone losowe bronie" (kod AR `80091C24 0001`); `func_80027228` po wystrzale woła przy niej `func_80043A08`, czyli ponowne losowanie broni.
 - Broń 16 jest jedyną z obsługą „trzymania" – zgadza się z Energy Sphere (ładowana kula Auricom).
-- Wybór stanu „rear lock" przez `ship+0xC0` (bit 0x40 analogu = przycisk tylnego namierzania).
+- Wybór stanu „rear lock" przez `ship+0xC0` (bit 0x40 `pad+0xC` = drążek analogowy pociągnięty w dół, Y < −30; pełna analiza: doc 80) [V].
 
 ## Zastrzeżenie
 Przypisanie *numer broni → funkcja obsługi → efekt* dla typów oznaczonych [I] opiera się wyłącznie na zbieżności numeru z listą kodów oraz rozmiarze/wywołaniach funkcji, nie na zmierzonym działaniu. Do potwierdzenia: test w grze (ustawić `ship+0xBE` i obserwować), odczyt stałych liczbowych w funkcjach obsługi, oraz kod losowania broni po podniesieniu bonusu.
