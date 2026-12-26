@@ -272,6 +272,14 @@ static const I18n kI18n[] = {
     {"Język", "Language", "Мова"},
     {"Klawisz ", "Key ", "Клавіша "},
     {"Os ", "Axis ", "Вісь "},
+    {"Gracz", "Player", "Гравець"},
+    {"Start", "Start", "Старт"},
+    {"Kamera wsteczna (przytrzymaj) - dodatek portu.", "Rear-view camera (hold) - port addition.", "Камера заднього виду (утримуйте) - доповнення порту."},
+    {"Liczba okrążeń", "Lap count", "Кількість кіл"},
+    {"Ustawia liczbę okrążeń wyścigu (1–5). Działa od następnego wyścigu (przy starcie wyścigu). Przy włączonym kodzie rekord wyścigu nie jest zapisywany (rekord okrążenia tak).", "Sets the number of laps in a race (1–5). Takes effect from the next race (at the race start). While the cheat is on, the race record is not saved (the lap record is).", "Встановлює кількість кіл у гонці (1–5). Діє з наступної гонки (на старті гонки). Поки чит увімкнено, рекорд гонки не зберігається (рекорд кола зберігається)."},
+    {"Statki SI pojawiają się dopiero w pewnej odległości od kamery. Ta opcja zwiększa ten zasięg (100% = jak w grze), więc statki widać z większej odległości. Domyślnie 250%.", "AI ships only appear at a certain distance from the camera. This option increases that range (100% = as in the game), so ships are visible from farther away. Default 250%.", "Кораблі ШІ з’являються лише на певній відстані від камери. Ця опція збільшує цю дальність (100% = як у грі), тож кораблі видно здалеку. За замовчуванням 250%."},
+    {"Ogranicza, jakie bronie mogą wypaść z bonusów broni w wyścigu (gracze i SI; bronie drużynowe może dostać dowolny statek).", "Limits which weapons can drop from weapon pickups in a race (players and AI; any ship can get team weapons).", "Обмежує, яка зброя може випасти з бонусів зброї в гонці (гравці та ШІ; командну зброю може отримати будь-який корабель)."},
+    {"Ustaw klawisze sterujące wolną kamerą. Domyślnie: F6 włącza, klawiatura numeryczna porusza, strzałki obracają, F7 w pauzie chowa menu i interfejs do następnego klawisza.", "Set the keys that control the free camera. Default: F6 toggles, the numeric keypad moves, arrows rotate, F7 in the pause hides the menu and HUD until the next key.", "Налаштуйте клавіші керування вільною камерою. За замовчуванням: F6 вмикає, цифрова клавіатура рухає, стрілки обертають, F7 на паузі ховає меню та інтерфейс до наступної клавіші."},
 };
 static const char* T(const char* pl) {
     if (g_lang == 0) return pl;
@@ -857,7 +865,7 @@ static void draw_pad(const ImVec2 org, const float sc) {
 static void tab_controls() {
     ImGui::BeginChild("players", ImVec2(0, 0), false);
     for (int k = 0; k < 4; k++) {
-        char l[16]; std::snprintf(l, sizeof l, T("Gracz %d"), k + 1);
+        char l[48]; std::snprintf(l, sizeof l, "%s##pl%d", (std::string(T("Gracz")) + " " + std::to_string(k + 1)).c_str(), k);   // bufor 48 B: "Гравець 2" ma 16 B i w 16-bajtowym buforze gubilo cyfre (wszystkie 4 przyciski mialy ten sam ID)
         if (k) ImGui::SameLine();
         if (ImGui::Selectable(l, g_player == k, 0, ImVec2(70, 0))) { g_player = k; g_listen = -1; g_seq = false; }
     }
