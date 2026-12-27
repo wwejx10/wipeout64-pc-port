@@ -24,6 +24,7 @@ Trzy bajty to składowe koloru (RGB) nakładki/efektu per gracz (np. migotanie p
 ## 60 FPS [V z zakresów, I z działania]
 - `D_80091E94`, `D_80091C22` (0x80089000–0x80092180) i `D_80092394` (0x800921A0–0x80098000) leżą w zakresach przywracanych po klatce pomijanej (doc 11), więc wygaszanie wykonane na klatce pomijanej jest cofane – efekt wygasa w tempie 30 Hz, jak w oryginale [I].
 - Tablice wejściowe `D_800AD748`, `D_800AD740`, `D_800AD6F8` leżą poza przywracanymi zakresami (doc 11, lista „NIE przywracane": `D_800AD700/D750`) – ich ewentualne zmiany na klatkach pomijanych nie są cofane [I, niesprawdzone, kto je zapisuje].
+  - **Weryfikacja [V]:** zapisy do `0x800AD748` (`sh −0x28B8`), `0x800AD740` (`−0x28C0`) i `0x800AD6F8` (`−0x2908`) wykonuje **wyłącznie `func_8003ED14`** (0x8003EF98–0x8003EFAC wyzerowanie dla gracza 1 – porównanie `ship+0x41` z `0x800A5E2C`; analogicznie dla graczy 2–4 na sąsiednich halfwordach `−0x2906/−0x28BE/−0x28B6` itd.; oraz kopiowanie wartości z tablic 4-bajtowych 0x8003F174/0x8003F1AC/0x8003F198). To funkcja z grupy obsługi encji broni (0x8003ED14, rozmiar 0x10E4), wskazywana jako handler `+0x44` przez start Shield (brak bezpośrednich `jal`). Zapisy odbywają się więc w logice broni i na klatce pomijanej są wykonywane razem z całą logiką – niecofane, ale tak samo jak w oryginale. `8003ED14` to **handler Shield** (start `8003EB8C`, doc 44/45) [V]; tablice te to efekt osłony (doc 47). Skutek: kosmetyczny.
 
 ## Nieustalone
 - Do czego służą bajty wyjściowe i kto zapisuje `D_800AD6F8/740/748`.

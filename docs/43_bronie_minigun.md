@@ -11,7 +11,7 @@ Pod `D_8008A9D0` (raz na krok 30 Hz): życie −1; dopóki > 0 woła `func_80036
 - Zapisuje właściciela do `0x80091E74` (też cofany zakres), cel `+0x40 = ship+0xC1`, pozycję/prędkość statku (>>6), kąty `+0x3C/3E`, rekord pocisku w tablicy efektów (wskaźnik `0x800A6A08` w pętli), dla gracza dźwięk `func_800700A8/CC` (pętla dźwięku strzału, `func_80073918/73CB4` – audio), handler `+0x44 = 0x80039A18`.
 
 ## Lot – `func_80039A18` (435 instr.) [V]
-Pod `D_8008A9D0`. Namierzanie celu (`+0x40`; −1 = lot prosty): kąty z `func_80019F90` (atan), tłumienie ½ różnicy kąta, prędkość przez sinus/cosinus. Test trafienia: `func_8001CEC4(Δ>>3) < 0x64` dla każdego z 15 statków (pomija właściciela/wyeliminowanych). Skutki trafienia: `func_80042764(...)` (typ obrażeń Mini Guna), wibracja `80049738(8/0xF,…)`+`80049720(0x14,…)` dla gracza, `PlaySfx(0xA,…)`, cząsteczki `func_800664EC`, `func_80026C00` (efekt trafienia na końcu). Przy zderzeniu ze ścianą/torem: `PlaySfx(0xB,…)` + `800664EC`.
+Pod `D_8008A9D0`. Namierzanie celu (`+0x40`; −1 = lot prosty): kąty z `func_80014C30` (atan2), długość pozioma z `func_80019F90` (pierwiastek całkowity; wcześniej błędnie „atan”, korekta [V]), tłumienie ½ różnicy kąta, prędkość przez sinus/cosinus. Test trafienia: `func_8001CEC4(Δ>>3) < 0x64` dla każdego z 15 statków (pomija właściciela/wyeliminowanych). Skutki trafienia: `func_80042764(...)` (typ obrażeń Mini Guna), wibracja `80049738(8/0xF,…)`+`80049720(0x14,…)` dla gracza, `PlaySfx(0xA,…)`, cząsteczki `func_800664EC`, `func_80026C00` (efekt trafienia na końcu). Przy zderzeniu ze ścianą/torem: `PlaySfx(0xB,…)` + `800664EC`.
 Zapisy poza cofanymi zakresami wykonuje tylko `func_80042764` (blokowana hakiem na klatce skip) [V skan `an.py`].
 
 ## 60 FPS [I]

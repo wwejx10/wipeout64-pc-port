@@ -32,6 +32,9 @@ Legenda: [V] = zweryfikowane w asemblerze, [I] = wniosek, [?] = nieustalone. Zak
 | `800162E4` | 92 | sortowanie bąbelkowe rosnąco tablicy `s32[a1]` (`a0`) – wołana z `80015A3C` (Track.c) |
 | `8000DF1C` | 380 | geometria PRM (Scene.c): z trzech wierzchołków (`s16 x,y,z`, stride 16 B od `a3`) liczy w `float` wektory krawędzi i iloczyn wektorowy (normalna ściany), wywołuje `8000DE5C` (normalizacja) [I]; wołana z `8000E098` |
 
+> **Weryfikacja [V] dla `8000DF1C` i `8000DE5C` (odczyt 0x8000DF1C–0x8000E090, 0x8000DE5C–0x8000DF14):** `a0, a1, a2` = numery trzech wierzchołków, `a3` = baza tablicy wierzchołków (wpisy po 16 B, `s16 x,y,z`), piąty argument (stos `+0xA0`) = wskaźnik na wynik (3 × float). Liczy `e1 = P1−P0`, `e2 = P2−P0`, iloczyn wektorowy `e1×e2`, normalizuje go przez `8000DE5C` (wektor ÷ długość; dla długości 0 zeruje wszystkie trzy składowe) i zapisuje **ze zmienionym znakiem** (`−n`). Czyli wynik to znormalizowana normalna ściany o znaku przeciwnym do `e1×e2`. Zgodne z opisem, z dodatkiem o odwróceniu znaku.
+
+
 ## PRM (Scene.c, doc 62) [V/I]
 - `8000D9F0` (180 B): dla wielokąta (`u16 type` 1–19, tablica skoków `0x80000848`) wybiera jedno z pól `s16` rekordu (`+0xA/+0xC/+0xE/+0x10/+0x14` zależnie od typu – numer tekstury/koloru) i zwraca 1 gdy równe `a1` lub gdy `a1 == −1` (typ bez pola); wołana z `8000AAC4`, `8000AC00`, `8000ADD0` [V]. Rola: test „czy wielokąt używa tekstury a1” [I].
 - `8000DD5C` (256 B): pętla po `s16 *(a0+0x20)` wielokątach (lista `*(a0+0x24)`), liczy ile ma pole równe `a1` (tablica skoków `0x80000970`), przesuwa wskaźnik `8000DAA4` (AdvancePoly) – zwraca liczbę dopasowań [V]; wołana tylko z `8000ADD0`.
@@ -40,8 +43,11 @@ Legenda: [V] = zweryfikowane w asemblerze, [I] = wniosek, [?] = nieustalone. Zak
 
 ## Tekstury/ grafika [V/I]
 - `800108FC` (140 B): z wymiarów `u16 +6` i `u16 +8` (szer./wys. w półsłowach) oblicza ilość przesunięć (log2) – zapis do `*a1` i `*a2`; wartość 0 gdy ≥2 bity [I]; wołana z `80010988` (Init.c, DL tekstur).
+  - **Weryfikacja [V] (odczyt 0x800108FC–0x80010984):** dla każdego z dwóch wymiarów `v = (s16 wymiar) >> 1`; pętla przesuwa `v` w prawo, zliczając kolejne bity (`a3`) i bity ustawione (`t0`); wynik = liczba bitów `v`, ale **0, jeśli ustawione są ≥2 bity** (czyli `v` nie jest potęgą dwójki) lub `v = 0`. Dla `v = 2^k` wynik = `k+1`. Przy `v = wymiar/2` daje to `log2(wymiar)` – wartość pasująca do maski przesunięcia tekstury N64 (S/T shift) [I co do przeznaczenia]; zapis do `*a1` (pierwszy wymiar, `+6`) i `*a2` (drugi, `+8`).
 - `8000FC6C` (444 B): kopiuje wiersze obrazu TIM (wysokość `u16 +8`, szerokość `u16 +6 / 2` B) w odwrotnej kolejności przez bufor 0x100 B – **odwrócenie obrazu w pionie** przy `TimDecode` (PSX → N64) [I]; wołana z `8000FE28`, `8004EA38`.
+  - **Weryfikacja [V] (odczyt 0x8000FC6C–0x8000FE20):** `a0` = nagłówek obrazu: szerokość `s16 +6`, wysokość `s16 +8`, wskaźnik na piksele `+0xC`. Rząd ma `szerokość/2` bajtów (zaokrąglenie ku zeru), bufor tymczasowy na stosie ma 0x100 B. Dla `i = 0 … wysokość/2 − 1` zamienia rząd `i` z rzędem `wysokość − 1 − i` (kopia dolnego do bufora, górnego na dolny, bufora na górny) – czyli **odwrócenie w pionie**, jak opisano. Zakres rzędu ≤ 256 B nie jest sprawdzany [?].
 - `80014578` (160 B): przechodzi po liście fragmentów DL (`a0`: licznik `+0`, tablica `+4`, stride 8, wskaźnik w `+4`), znajduje komendy `0xFA` (SetPrimColor, `0xFA000000`) i nadpisuje kolor na `(a1<<24) | (a2<<16) | (a3<<8) | 0x5F`; zatrzymuje się na `0xB8` (EndDL) – **zmiana koloru/przezroczystości modelu** (np. duchy, doc 13) [I]; wołana z `800110A0`.
+  - **Weryfikacja [V] (odczyt 0x80014578–0x80014610):** komenda `0xFA` rozpoznawana jako bajt `−6` (znak), koniec listy jako bajt `0xB8` (`−0x48`). Dla każdego fragmentu listy (`a0+4 + 8·i`, wskaźnik w drugim słowie) zapisuje: słowo 0 = `0xFA000000`, słowo 1 = `(a1<<24) | ((a2&0xFF)<<16) | ((a3&0xFF)<<8) | 0x5F`; `a1` nie jest maskowane (liczą się jego dolne 8 bitów po przesunięciu). Zgodne z opisem.
 
 ## Tor (Track.c) [V]
 - `80015630` (100 B) – **AddTrackObject**: `obj = 80019780()` (alokacja węzła), zapis do tablicy `*(0x8008A98C + 0x30 + 4·n)` o liczniku `*(+0x2C)` (limit 200 = 0xC8), zeruje `obj+0x14/+0x18/+0x1C` (pozycja); zwraca wskaźnik lub 0; wołana z `80015CA0`.

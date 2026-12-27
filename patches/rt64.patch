@@ -868,3 +868,20 @@
  
          // Pick an alpha compositing mode, prefer opaque over inherit.
          if (surfaceCapabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR) {
+diff --git a/src/hle/rt64_application_window.cpp b/src/hle/rt64_application_window.cpp
+index 07ef521..2b8edf1 100755
+--- a/src/hle/rt64_application_window.cpp
++++ b/src/hle/rt64_application_window.cpp
+@@ -229,6 +229,12 @@ namespace RT64 {
+         fullScreen = newFullScreen;
+ #   elif defined(__APPLE__)
+         windowWrapper->toggleFullscreen();
++#   elif defined(RT64_SDL_WINDOW_VULKAN)
++        // Linux (SDL): pelny ekran jako okno bez ramki na rozdzielczosci pulpitu
++        if (sdlWindow != nullptr) {
++            SDL_SetWindowFullscreen(sdlWindow, newFullScreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
++            fullScreen = newFullScreen;
++        }
+ #   endif
+     }
+ 

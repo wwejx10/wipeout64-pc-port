@@ -32,7 +32,7 @@ Wszystkie symbole `D_xxxxxxxx` używane bezpośrednio (lui+lw/sw) przez kod: typ
 | 800A9F8C | g_ship_p2 | s32 | Indeks statku gracza 2. | V |
 | 800A9F90 | g_ship_p3 | s32 | Indeks statku gracza 3. | V |
 | 800A9F94 | g_ship_p4 | s32 | Indeks statku gracza 4. | V |
-| 800AA024 | g_gameType | s32 | Tryb gry (0 wyścig, 1 time trial?, 3, 6...). | I |
+| 800AA024 | g_gameType | s32 | Tryb gry (0 wyścig, 1 time trial?, 3, 6..., **0x63 (99) = koniec wyścigu/wyjście, ustawiane przez `func_8006CD1C`** [V doc 58]). | I |
 | 800AA088 | g_soundOff | s32 | 1 = dźwięk wyłączony w PlaySfx. | I |
 | 800AA0A4 | g_shipArray | Ship* | Tablica statków; element 264 B (0x108): +0x10 flagi (0x40 = sterowany przez gracza?, 0x8 ...), +0xB0 u16 flagi, +0xBE stan. | I |
 | 800AA0F8 | g_padHeld | u16[4] | Przyciski padów (po porcie), bit 0x8000 = A. | I |

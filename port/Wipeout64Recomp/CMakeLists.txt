@@ -75,7 +75,12 @@ target_include_directories(rt64 PRIVATE ${CMAKE_BINARY_DIR}/rt64/src)
 # Biblioteka fmt 10.2.2 dolaczona do N64Recomp nie kompiluje sie w trybie C++20 z nowym clang 21+
 # ("call to consteval function ... is not a constant expression"). Kompilujemy ja w C++17 (consteval wylaczony).
 # Nowe ostrzezenia clang 21 sa w RT64 traktowane jak bledy (-Werror).
-target_compile_options(rt64 PRIVATE -Wno-unknown-warning-option -Wno-uninitialized-const-pointer)
+include(CheckCXXCompilerFlag)
+check_cxx_compiler_flag(-Wno-uninitialized-const-pointer W64_HAS_WNO_UCP)
+target_compile_options(rt64 PRIVATE -Wno-unknown-warning-option)
+if (W64_HAS_WNO_UCP)
+    target_compile_options(rt64 PRIVATE -Wno-uninitialized-const-pointer)
+endif()
 
 if (TARGET fmt)
     set_target_properties(fmt PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)

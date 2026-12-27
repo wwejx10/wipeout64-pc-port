@@ -931,8 +931,8 @@ Legenda pewności opisu: **V** = przeczytane w kodzie, **I** = wywnioskowane (na
 | 80076BE8 |  | 106 | 3 | T | 80076B00, 80080EB0 | 800733C8 |  |  |
 | 80076D90 |  | 40 | 3 | - | 80080EB0 | 800741F0 |  |  |
 | 80076E30 |  | 12 | 0 | - |  | 80075028, SubmitRspTask |  | mała funkcja liściowa |
-| 80076E60 | guPerspectiveF | 85 | 4f | T | 800764F0 | guPerspective |  | [I] Macierz perspektywy (float). |
-| 80076FB4 | guPerspective | 27 | 1f | - | guMtxF2L, guPerspectiveF | RenderIdleFrame, 80035498, 8004BB10, RaceRender… |  | [V] guPerspective(Mtx*,&perspNorm,fovy,aspect,near,far,scale) – wrapper nad func_80076E60 (guPerspectiveF) + guMtxF2L. |
+| 80076E60 | guOrthoF | 85 | 4f | T | 800764F0 | guOrtho (80076FB4) |  | [I] Macierz ortograficzna (float). KOREKTA: wcześniej opisana jako guPerspectiveF – zob. doc 84 §13bc. |
+| 80076FB4 | guOrtho | 27 | 1f | - | guMtxF2L, guOrthoF | RenderIdleFrame, 80035498, 8004BB10, RaceRender… |  | [V] guOrtho(Mtx*,l,r,b,t,n,f,scale) – 7 floatów (a1–a3 + 4 na stosie); w func_8004BB10 wołana z (−160,160,−120,120,0,4000,1.0) – wrapper nad func_80076E60 + guMtxF2L. KOREKTA nazwy (doc 84 §13bc). |
 | 80077020 |  | 56 | 3 | T | osJamMesg, osPiGetCmdQueue, osSendMesg | AudioDmaCallback | 800986B0:r |  |
 | 80077100 |  | 84 | 3 | T | __osDisableInt, __osEnqueueAndYield, __osPopThread, __osRestoreInt, osStartThread | osEPiStartDma, osPiStartDma | 80098220:r |  |
 | 80077250 |  | 12 | 0 | T |  | osEPiStartDma, osPiStartDma | 800986B0:r, 800986B8:r | mała funkcja liściowa |
@@ -961,8 +961,8 @@ Legenda pewności opisu: **V** = przeczytane w kodzie, **I** = wywnioskowane (na
 | 80078A34 |  | 42 | 1 | - |  | ReadPads, ContRescan, 80057528, 8005A45C… | 800FCA51:r | funkcja liściowa |
 | 80078ADC |  | 61 | 0 | - |  | osContStartReadData | 800FCA10:w, 800FCA51:r, 800FCA4C:w | funkcja liściowa |
 | 80078BD0 |  | 20 | 2 | - | osSetIntMask | 800733C8 |  |  |
-| 80078C20 | guOrthoF | 140 | 4f | - | 800764F0, 8007F7E0, 80087B50 | guOrtho | 80004630:r | [I] Macierz ortograficzna (float). |
-| 80078E50 | guOrtho | 24 | 1f | - | guMtxF2L, guOrthoF | RenderIdleFrame, 8004BB10, RaceRender, FrontendRender… |  | [V] guOrtho(Mtx*,l,r,b,t,n,f,scale): wrapper liczący float (func_80078C20 = guOrthoF) i zamieniający na Mtx (func_800763F0 = guMtxF2L). |
+| 80078C20 | guPerspectiveF | 140 | 4f | - | 800764F0, 8007F7E0, 80087B50 | guPerspective (80078E50) | 80004630:r | [I] Macierz perspektywy (float; woła funkcje trygonometryczne). KOREKTA nazwy (doc 84 §13bc). |
+| 80078E50 | guPerspective | 24 | 1f | - | guMtxF2L, guPerspectiveF | RenderIdleFrame, 8004BB10, RaceRender, FrontendRender… |  | [V] guPerspective(Mtx*,&perspNorm,fovy,aspect,near,far,scale): wrapper liczący float (func_80078C20 = guPerspectiveF) i zamieniający na Mtx (func_800763F0 = guMtxF2L); w func_8004BB10: fovy 0x42A472B0 (≈82,2), aspect 2/3, 4/3 lub 8/3, near 16, far z D_80089FC0. KOREKTA nazwy (doc 84 §13bc). |
 | 80078EB0 |  | 28 | 1 | - | __osDisableInt, __osRestoreInt | 80066100, SwapBuffer, VideoInit | 800981B4:r |  |
 | 80078F20 |  | 164 | 0 | - | 800788D0, 80079218, 80079318, 8007FD10, 8007FD60, 80084280, 80084300, 80087CC0… | EntryBoot | 800FB840:w, 80000000:w, 80000004:w, 80000008:w, 8000000C:w, 80098230:rw |  |
 | 800791B0 |  | 11 | 4 | T |  |  |  | mała funkcja liściowa; brak bezpośrednich wywołań: wołana przez wskaźnik (tablica funkcji/obiekt) lub z wątku |

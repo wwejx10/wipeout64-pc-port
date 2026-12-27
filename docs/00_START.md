@@ -131,6 +131,10 @@ Numeracja plików jest stała (odwołania „doc NN" w tekście i kodzie), a pon
 | 65 | [65_funkcje_tabeli_A_cz2.md](65_funkcje_tabeli_A_cz2.md) | Dynam.c (checkpointy), strefy toru, HUD init + wykaz nieczytanych |
 | 71 | [71_funkcje_tabeli_A_cz3.md](71_funkcje_tabeli_A_cz3.md) | 8000F5F4, 80015694, 80014DF4, 80034B60, 8000A884, 80036504 itd. |
 | 75 | [75_drobne_funkcje_tabeli_A.md](75_drobne_funkcje_tabeli_A.md) | Drobne funkcje (narzędzia, wrappery, stuby) tabeli A |
+| 82 | [82_funkcje_gry_bez_opisu.md](82_funkcje_gry_bez_opisu.md) | Ostatnie 29 funkcji gry bez opisu: matematyka, drżenie kamery, najbliższy węzeł toru, menu |
+| 83 | [83_funkcje_sdk_audio_pak_bez_opisu.md](83_funkcje_sdk_audio_pak_bez_opisu.md) | 170 funkcji SDK/printf/Controller Pak/audio bez opisu: rozpoznania i klastry |
+| 84 | [84_grafika_tor_BuildTrackDL.md](84_grafika_tor_BuildTrackDL.md) | grafika toru: `BuildTrackDL` – wierzchołki, grupy-czworokąty, UV, kolory, G_VTX/G_TRI2 |
+| 85 | [85_port_linux_steam_deck.md](85_port_linux_steam_deck.md) | port na Linuksa i Steam Decka: stan, różnice względem Windows, pady, błąd `fix_generated` w launcherze |
 
 ## Dane maszynowe i narzędzia
 | plik | zawartość |

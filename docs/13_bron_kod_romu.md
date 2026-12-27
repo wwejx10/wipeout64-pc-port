@@ -27,17 +27,19 @@ Lista typów broni i ich numerów (`func_80036A40` – tablica typów encji), po
 ---
 # Część 2 – tabela typów encji/broni (`func_80036A40`) [V = z kodu, I = wniosek]
 
+> **Korekta (docs/36):** kolumna „Typ” w tej tabeli jest przesunięta o 1 względem `ship+0xBE` (wynikała z indeksu tablicy skoków, a nie z typu = indeks+1). Poprawna, zweryfikowana tabela typ → handler jest w docs/36; szczegóły każdej broni w docs/37–50. Poniżej zostawiono treść oryginalną jako zapis przebiegu analizy.
+
 `func_80036A40(?, ship_ptr, ship_idx, typ)` wpisuje do wolnego slotu tablicy encji (`D_8009BEDC`, 0x34 × 0x48 B) **funkcję obsługi (+0x44)**, życie/stan (+0x0, s16) i właściciela (+0x41 = indeks statku), po czym `func_800368E0` (z `RaceRender`) wywołuje co klatkę funkcję każdej aktywnej encji. Typ = indeks w tablicy skoków `jtbl_80001B28` (30 wpisów; typy 21–24 nic nie robią, 25–28 mają wspólną obsługę). Typ przekazuje się z `ship+0xBE` (numer posiadanej broni), ale ta sama funkcja tworzy też encje pomocnicze (np. 10/11 przy wystrzale – [V] `func_800372B8`).
 
 | Typ | Funkcja obsługi | Rozmiar | Uwagi z kodu |
 |---|---|---|---|
 | 0 | `func_8003BC14` | 668 | pocisk; wołane `func_80041B90`, `func_8004069C` (kolizja/ruch); dla statku gracza `PlaySfx(32,160)` |
-| 1, 12, 17 | wspólna ścieżka (funkcja w rejestrze) | – | dźwięk 32 dla gracza; [I] pociski tego samego rodzaju z różnymi parametrami |
+| 1, 12, 17 | **KOREKTA [V]:** to NIE jest wspólna ścieżka – w tablicy skoków `0x80001B28` (ROM 0x2728) każdy z tych typów ma osobny przypadek (1 → `0x80036B04`, 12 → `0x80036BC8`, 17 → `0x80036E04`). Wspólne ścieżki mają tylko typy **26–29** (`0x80036AE8`) oraz **4, 22, 23, 24, 25** (`0x80037264` = brak spawnu, tak samo jak typ spoza zakresu 1–30) | – | opis dźwięku 32 i „pocisków tego samego rodzaju” – niesprawdzone [?] |
 | 2 | `func_8003DB88` | 376 | wołane `func_8003A7C8`, `PlaySfx(29)` |
 | 3 | brak obsługi (typ pusty) | – | – |
 | 4 | `func_8003D8D8` | 688 | wołane `func_8003CF94` |
 | 5 | wspólna ścieżka, `PlaySfx(22)` | – | – |
-| 6 | `func_80020F30` | – | to samo, co strzał AI (wołana z `func_800372B8`); [I] broń/efekt sterowany przez AI |
+| 6 | `func_80020F30` | – | **KOREKTA [V, doc 36]:** `func_80020F30` nie ma bezpośrednich wywołań (`jal`) i nie jest wołana z `func_800372B8`; adres jest wpisywany jako callback statku (`ship+0x104 = 0x80020F30`, 0x80036F78) przez **AutoPilot (typ 7)**; „typ 6” w tej tabeli to przesunięcie o 1 (E-Pak, bez encji) |
 | 7 | `func_8003EB8C` | 392 | wołane `func_8003ED14` |
 | 9 | `func_8003C7B8` | 1000 | pocisk z kolizją (`func_80041B90`, `func_8004069C`) |
 | 10 | `func_8003CBA0` | 1012 | j.w., bliźniaczy do typu 9 |
@@ -45,14 +47,14 @@ Lista typów broni i ich numerów (`func_80036A40` – tablica typów encji), po
 | 13 | `func_8003E2D4` | 416 | wołane `func_8003E564`, `PlaySfx(29)` |
 | 14 | `func_8003A2F4` | 260 | wołane `func_8003A220` (tworzy kolejną encję) |
 | 15 | `func_8003AFC8` | 628 | **broń ładowana**: czyta licznik `D_800AAED8[gracz]`; `encja+0x42 = (licznik ≥ 60)` (pełne naładowanie) i zeruje licznik; startuje z pozycji statku (+0x44..0x50) przez `func_8004069C` |
-| 16 | `func_8003DD00` | 396 | wołane `func_80044DF8`, `func_8003DE8C`; zwalnia się/ efekt końcowy [I] |
+| 16 | `func_8003DD00` | 396 | wołane `func_80044DF8`, `func_8003DE8C`; [V, doc 36/44] to **Power Snare (typ 17)**: życie gracza 0xF0, wybór celu w sąsiednich sektorach, `PlaySfx(0x43,0xA0)` |
 | 18 | `func_8003FDF8` | 120 | krótka, losuje (`func_80070048`), wołana `func_8003FE70` |
 | 19 | `func_8003A3F8` | 976 | losowanie (`func_800700CC/A8`), `func_80039A18` – efekt z losowością |
-| 20 | `func_80038A74` | 100 | tworzy kolejną encję (`func_80036A40`) – broń „rozdzielająca się" [I] |
-| 25–28 | `func_8003C168` | 1616 | duża, wspólna (wołane `func_8001CFAC` ×5, `func_8003BEB0`, `func_8003BF30`, `func_80040984`) – prawdopodobnie miny/pułapki lub zasięgowe [I] |
+| 20 | `func_80038A74` | 100 | [V, doc 36/49] to **typ 21** (pomocniczy): po odliczeniu życia (<2) zapisuje cel w `0x800AD78C` i tworzy encję **typu 30** (pocisk namierzający) |
+| 25–28 | `func_8003C168` | 1616 | duża, wspólna (wołane `func_8001CFAC` ×5, `func_8003BEB0`, `func_8003BF30`, `func_80040984`) [V, doc 36/49] obsługuje typy **26–29**, nie 25–28; rola konkretnej broni [?] |
 
 ## Wspólne mechanizmy [V]
-- Wszystkie pociski sprawdzają, czy właścicielem jest gracz (`g_ship_p1..p4`). Dla **statków AI** życie encji (+0, s16) jest zmniejszane tylko gdy `D_8008A9D0 != 0` – regulacja agresywności/długości życia pocisków AI [I].
+- Wszystkie pociski sprawdzają, czy właścicielem jest gracz (`g_ship_p1..p4`). Dla **statków AI** życie encji (+0, s16) jest zmniejszane tylko gdy `D_8008A9D0 != 0` – regulacja agresywności/długości życia pocisków AI [I; częściowo [V] w doc 44 (Power Snare, AI czeka pod `D_8008A9D0`) i doc 49 (typ 21)].
 - Dźwięki: 32 (wystrzał gracza), 36, 29, 22, odmowa 26.
 - Zderzenia: `func_8004069C` (ruch/kolizja z torem i statkami), `func_80041B90`.
 - Wibracje Rumble: `func_80049738(2, pad)` przy wystrzale.
@@ -67,22 +69,22 @@ Nie przypisałem **nazw handlowych broni** (rakiety, miny, turbo itd.) – ROM n
 
 | `ship+0xBE` | Broń | Co robi (wg opisów gry) | Obsługa w kodzie [V/I] |
 |---|---|---|---|
-| 1 | Rockets (rakiety) | seria 3 rakiet z przodu, lecą prosto po terenie, drenują tarczę | typ 1 – ścieżka wspólna, dźwięk 32 [I] |
-| 2 | Missiles (pociski samonaprowadzające) | jeden pocisk, namierza także statki za nami („Rear Lock") | typ 2 `func_8003DB88`; pole `ship+0xC0/0xC1/0xC2` w `func_800372B8` to tryb namierzania tyłu/cel [I] |
-| 3 | Mines (miny) | zrzut z tyłu statku | typ 3 – brak funkcji w tablicy, miny prawdopodobnie tworzone osobną drogą [I] |
-| 5 | Electro Bolt | wiązka z przodu, powoduje utratę sterowności i drenaż tarczy; trzeba czekać na namierzenie | typ 5, dźwięk 22 [I] |
-| 6 | E-Pak | podnosi energię tarczy | typ 6 [I] |
-| 7 | AutoPilot | statek leci sam (napis „AUTOPILOT" w `func_8002D350`) | typ 7 `func_8003EB8C` [I] |
-| 8 | Shield | tymczasowa osłona | typ 8 [I] |
-| 9 | Turbo Boost | gwałtowne przyspieszenie | typ 9/10: `func_8003C7B8`/`func_8003CBA0` [I, niepewne] |
-| 12 (0x0C) | Quake Disruptor | fala trzęsienia ziemi wzdłuż toru | typ 12 [I] |
-| 13 (0x0D) | nieopisana („unknown thing" w źródle) | – | typ 13 `func_8003E2D4` [I] |
-| 14 (0x0E) | Thunder Bomb | duże obrażenia wszystkim widocznym statkom, niszczy miny | typ 14 `func_8003A2F4` [I] |
-| 15 (0x0F) | Mini Gun (tylko Feisar) | seria pocisków | typ 15 [I] |
+| 1 | Rockets (rakiety) | seria 3 rakiet z przodu, lecą prosto po terenie, drenują tarczę | typ 1: handler `8003BC14`, życie 0x28, PlaySfx(0x20,0xA0) [V, doc 36] |
+| 2 | Missiles (pociski samonaprowadzające) | jeden pocisk, namierza także statki za nami („Rear Lock") | typ 2: handler `800396B4`; `ship+0xC0/0xC1/0xC2` to tryb Rear Lock, cel przedni i tylny [V, doc 80] |
+| 3 | Mines (miny) | zrzut z tyłu statku | typ 3: handler `8003DB88` (miny; życie 3 gracz / 0x2B AI) [V, doc 36] |
+| 5 | Electro Bolt | wiązka z przodu, powoduje utratę sterowności i drenaż tarczy; trzeba czekać na namierzenie | typ 5: handler `8003D8D8` [V, doc 36] |
+| 6 | E-Pak | podnosi energię tarczy | typ 6: brak encji w spawnie, dalszy przebieg nieustalony [?, doc 36] |
+| 7 | AutoPilot | statek leci sam (napis „AUTOPILOT" w `func_8002D350`) | typ 7: brak encji; `ship+0x104 = 0x80020F30`, `ship+0xC6 = 0x78` [V, doc 36] |
+| 8 | Shield | tymczasowa osłona | typ 8: handler `8003EB8C`, życie 0x96 [V, doc 36] |
+| 9 | Turbo Boost | gwałtowne przyspieszenie | typ 9: brak encji; `ship+0x9C = ship+0x9E`, `ship+0xA0 = 13` [V, doc 36] |
+| 12 (0x0C) | Quake Disruptor | fala trzęsienia ziemi wzdłuż toru | typ 12: handler `8003AD60` [V, doc 36] |
+| 13 (0x0D) | nieopisana („unknown thing" w źródle) | – | typ 13: handler `800396B4` (jak Missiles) [V, doc 36] |
+| 14 (0x0E) | Thunder Bomb | duże obrażenia wszystkim widocznym statkom, niszczy miny | typ 14: handler `8003E2D4`, życie 24 [V, doc 36] |
+| 15 (0x0F) | Mini Gun (tylko Feisar) | seria pocisków | typ 15: handler `8003A2F4` (Mini Gun, nie Thunder Bomb) [V, doc 36] |
 | 16 (0x10) | Energy Sphere (tylko Auricom) | broń **ładowana**: trzymanie przycisku do licznika 60 | [V] `func_80027228` traktuje broń 16 jako ciągłą (stan trzymania, licznik `D_800AAED8`); `func_8003AFC8` odczytuje naładowanie [V] |
-| 17 (0x11) | Power Snare (tylko Qirex) | broń super drużyny | typ 17 [I] |
-| 18 (0x12) | Shield Raider (tylko AG Systems) | j.w. | typ 18 `func_8003FDF8` [I] |
-| 19 (0x13) | Stealth (tylko Piranha II) | niewidzialność | typ 19 `func_8003A3F8` [I] |
+| 17 (0x11) | Power Snare (tylko Qirex) | broń super drużyny | typ 17: handler `8003DD00` [V, doc 36] |
+| 18 (0x12) | Shield Raider (tylko AG Systems) | j.w. | typ 18: handler `800396B4` (jak Missiles) [V, doc 36] |
+| 19 (0x13) | Stealth (tylko Piranha II) | niewidzialność | typ 19: handler `8003FDF8`, życie 0x96 [V, doc 36] |
 
 Numery 4, 10, 11 nie występują jako broń do posiadania – to prawdopodobnie encje pomocnicze (efekty/rozpad), tworzone m.in. przez `func_800372B8` (typy 10 i 11).
 
@@ -91,8 +93,8 @@ Numery 4, 10, 11 nie występują jako broń do posiadania – to prawdopodobnie 
 - Broń 16 jest jedyną z obsługą „trzymania" – zgadza się z Energy Sphere (ładowana kula Auricom).
 - Wybór stanu „rear lock" przez `ship+0xC0` (bit 0x40 `pad+0xC` = drążek analogowy pociągnięty w dół, Y < −30; pełna analiza: doc 80) [V].
 
-## Zastrzeżenie
-Przypisanie *numer broni → funkcja obsługi → efekt* dla typów oznaczonych [I] opiera się wyłącznie na zbieżności numeru z listą kodów oraz rozmiarze/wywołaniach funkcji, nie na zmierzonym działaniu. Do potwierdzenia: test w grze (ustawić `ship+0xBE` i obserwować), odczyt stałych liczbowych w funkcjach obsługi, oraz kod losowania broni po podniesieniu bonusu.
+## Zastrzeżenie (stan po weryfikacji)
+Kolumna „Obsługa w kodzie” tej tabeli została sprawdzona z asemblerem `func_80036A40` i poprawiona zgodnie z docs/36 (wcześniej miała przesunięcie o 1). **Nazwy broni** (kolumna 2) pochodzą nadal ze źródeł zewnętrznych [Z] (lista kodów Action Replay, StrategyWiki); ich zgodność z numerem potwierdzają zachowania opisane w docs/37–50. Pierwotne zastrzeżenie: przypisanie *numer broni → funkcja obsługi → efekt* dla typów oznaczonych [I] opiera się wyłącznie na zbieżności numeru z listą kodów oraz rozmiarze/wywołaniach funkcji, nie na zmierzonym działaniu. Do potwierdzenia: test w grze (ustawić `ship+0xBE` i obserwować), odczyt stałych liczbowych w funkcjach obsługi, oraz kod losowania broni po podniesieniu bonusu.
 
 ---
 # Część 4 – Electro Bolt (typ 5): analiza kodu [V = potwierdzone czytaniem kodu, I = wniosek]
@@ -115,6 +117,7 @@ Analiza statyczna (bez testu w grze). Adresy z `RecompiledFuncs`. Konwencje: sta
 - Kolizja: pętla po statkach (s0=0..); pomija statki odpadnięte (`ship+0xB0 & 0x8000`) i własnego właściciela (chyba że tryb gry `D_800AA0..-0x5FDC == 3`), z warunkami zespołowymi (`D_800C5B30+0x10` = 2/3/4: tryby drużynowe/pojedynek). Trafienie, gdy odległość `func_8001CEC4(...) < 100`.
 - **Efekt trafienia [V]:** jeśli `ship+0x10 & 0x4000` (osłona/Shield aktywna) -> tylko obrażenia `func_80042764(5, idx, encja)`; inaczej, o ile `ship+0xB0 & 0x100` == 0: `ship+0x10 |= 0x8000` (flaga „porażony/utrata sterowności"), **`ship+0xC4 = 0x8C` (140 kroków utraty sterowności)**, potem też `func_80042764(5, idx, encja)` (typ obrażeń 5 = Electro Bolt). Dla właściciela-gracza wibracja `func_80049720/38(0x8C, port)`. Po trafieniu życie encji = -2 i slot namierzania zwolniony (`+4 = 0`), efekt dźwiękowy `func_80014D38(0xB, 0xA0, 0xF, 0xF, 0x100)`.
 - Wniosek [I]: czas porażenia (140) liczony w krokach logiki 30 Hz, więc w porcie 60 FPS (render 60 Hz, logika 30 Hz) trwa tyle samo co na konsoli; cheat „tempo gry" go skaluje razem z logiką.
+  - **Weryfikacja [V]:** licznik `ship+0xC4` jest zmniejszany w kodzie zachowania statku: `func_80020F30` (0x80022D6C–0x80022D7C, doc 58) oraz `func_8002033C` (0x800203F0–0x80020404); zerowany w 0x80022DBC. Logika statków wykonuje się co 2. klatkę, czyli 30 Hz (doc 35, 11), więc 140 kroków ≈ 4,7 s niezależnie od 60 FPS renderu. Wpływ cheata „tempo gry” – nie sprawdzony [?].
 
 ## 4. Co jest niepewne
 - Dokładna nazwa pola `ship+0xC4` (licznik porażenia) i miejsce jego odliczania oraz skutek flagi 0x8000 w sterowaniu (zapewne blokada wejścia w `ShipBehavior`) – do potwierdzenia przez szukanie odczytów `+0xC4`.

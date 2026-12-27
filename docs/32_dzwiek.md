@@ -25,7 +25,7 @@ Liczba wywołań w plikach: funcs_3:21, 4:7, 5:32, 6:10, 8:11, 9:28, 11:21. Wywo
 | 22, 32, 36, 39 | `func_80036A40` (rozdzielacz typów encji, doc 23) |
 | 24 | `func_800248D8`, `func_800263EC`, `func_8002682C` (kolizje) |
 | 25 | `func_8003753C` |
-| 26, 27 | wiele funkcji menu/ekranów (`func_8005318C`, `func_800539A0`, `func_8005E810`, …) – najpewniej dźwięki interfejsu [I] |
+| 26, 27 | **Skan [V]** (wywołania `PlaySfx` = `func_80014D38` z `a0 = 26/27` w oknie ±5 instrukcji): ID 26 – `func_80027228` (przycisk broni, **w wyścigu**), `80057528`, `80059094`, `8005E810`, `8006BA04`, `8006CDB0`, `8006E0B0`; ID 27 – `8005318C`, `800539A0`, `8005E810`, `8006BA04`, `8006CDB0`, `8006DF6C`, `8006E1B0`. Poza `func_80027228` wszystko to funkcje menu 0x8005xxxx–0x8006xxxx, więc „dźwięki interfejsu” [I] dla 27 i większości 26; ID 26 jest też używane w wyścigu przy przycisku broni (znaczenie dźwięku [?]). Skan mógł pominąć wywołania z innym przygotowaniem `a0` |
 | 29 | `func_8003DB88`, `func_8003E2D4` |
 | 34 | `func_800402CC` |
 | 46 | `func_8004A0E0` |

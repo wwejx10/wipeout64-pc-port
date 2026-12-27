@@ -46,6 +46,18 @@
 #undef Bool
 #endif
 #endif
+#ifndef _WIN32
+// Linux: SDL_syswm.h wciaga X11, ktore definiuje makra None/Bool/Status itp. (psuja naglowki RT64)
+#undef None
+#undef Bool
+#undef Status
+#undef True
+#undef False
+#undef Always
+#include <time.h>
+static inline unsigned long long GetTickCount64() { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return (unsigned long long)ts.tv_sec * 1000ULL + (unsigned long long)(ts.tv_nsec / 1000000); }
+#endif
+
 #include "render_context.h"
 
 
@@ -222,15 +234,39 @@ static std::string w64_joy_id(int dev) {   // "guid:<GUID>#<numer wsrod padow o 
 // Przydzial padow do graczy: najpierw pady wskazane w konfiguracji (pad=guid:...), potem pozostale do slotow z pad=auto (najnizszy wolny); pad=none - slot bez pada.
 static void open_pads() {
     auto& c = w64_cfg();
-    for (int pass = 0; pass < 2; pass++) {
+    w64cfg::add_generic_mappings();   // pady spoza bazy SDL dostaja mapowanie ogolne
+    // identyfikatory podlaczonych padow: slot, w ktorym zapisany pad (GUID) nie jest podlaczony (np. inny GUID w Gaming Mode Steam Decka niz na pulpicie), dziala jak "auto"
+    std::vector<std::string> present;
+    for (int i = 0; i < SDL_NumJoysticks(); i++) if (SDL_IsGameController(i)) present.push_back(w64_joy_id(i));
+    auto stale = [&](const std::string& p) { return p != "auto" && p != "none" && std::find(present.begin(), present.end(), p) == present.end(); };
+    for (int pass = 0; pass < 6; pass++) {   // pass/2 = rodzaj przydzialu; parzyste - pady z bazy SDL, nieparzyste - pady z mapowaniem ogolnym (maja nizszy priorytet)
         for (int i = 0; i < SDL_NumJoysticks(); i++) {
             if (!SDL_IsGameController(i) || pad_already_open(SDL_JoystickGetDeviceInstanceID(i))) continue;
+            if (w64cfg::is_generic_pad(i) != ((pass & 1) != 0)) continue;
             const std::string id = w64_joy_id(i);
             int slot = -1;
-            for (int s = 0; s < W64_MAX_PADS && slot < 0; s++) if (g_pads[s] == nullptr && (pass == 0 ? c.p[s].pad == id : c.p[s].pad == "auto")) slot = s;
+            for (int s = 0; s < W64_MAX_PADS && slot < 0; s++) if (g_pads[s] == nullptr && ((pass >> 1) == 0 ? c.p[s].pad == id : (pass >> 1) == 1 ? c.p[s].pad == "auto" : stale(c.p[s].pad))) slot = s;
             if (slot < 0) continue;
             g_pads[slot] = SDL_GameControllerOpen(i);
             if (g_pads[slot]) std::fprintf(stdout, "Pad gracza %d: %s\n", slot + 1, SDL_GameControllerName(g_pads[slot]));
+        }
+    }
+}
+
+// Pierwszy ruch/przycisk w sesji decyduje, ktory pad jest graczem 1: pady "auto" sa przydzielane po kolei, ale pierwszy pad na liscie moze byc
+// nieuzywany (np. wirtualny "Xbox 360" Steam Input obok wbudowanego pada Steam Decka). Dotyczy tylko slotow z pad=auto.
+static bool g_first_pad_input = false;
+static void claim_player1(SDL_JoystickID which) {
+    if (g_first_pad_input) return;
+    SDL_GameController* gc = SDL_GameControllerFromInstanceID(which);
+    if (!gc) return;
+    g_first_pad_input = true;
+    auto& c = w64_cfg();
+    for (int s = 1; s < W64_MAX_PADS; s++) {
+        if (g_pads[s] == gc && g_pads[0] != nullptr && c.p[0].pad == "auto" && c.p[s].pad == "auto") {
+            std::swap(g_pads[0], g_pads[s]);
+            std::fprintf(stdout, "Pad %s uzyl pierwszy - przydzielony graczowi 1.\n", SDL_GameControllerName(gc));
+            break;
         }
     }
 }
@@ -282,9 +318,14 @@ static void update_gfx(void*) {
             }
             break;
         case SDL_CONTROLLERDEVICEADDED:
+        case SDL_JOYDEVICEADDED:
             open_pads();
             break;
+        case SDL_CONTROLLERAXISMOTION:
+            if (ev.caxis.value > 16000 || ev.caxis.value < -16000) claim_player1(ev.caxis.which);
+            break;
         case SDL_CONTROLLERBUTTONDOWN: {   // sel_wep (w64_launcher.ini): przycisk pada daje bron tylko graczowi, do ktorego nalezy ten pad
+            claim_player1(ev.cbutton.which);
             SDL_GameController* gc = SDL_GameControllerFromInstanceID(ev.cbutton.which);
             const char* bn = SDL_GameControllerGetStringForButton((SDL_GameControllerButton)ev.cbutton.button);
             int w[4];

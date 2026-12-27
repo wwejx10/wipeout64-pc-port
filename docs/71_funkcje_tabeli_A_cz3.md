@@ -7,8 +7,9 @@ Legenda: [V] zweryfikowane w asemblerze, [I] wniosek, [?] nieustalone.
 - Maski obsługiwane: 0x8000, 0x4000, 0x2000, 0x1000, 0x800, 0x400 (każdy układ a1 mapuje je inaczej – 4 układy = pliki `config1–4` w WAD 56). Dla `a1=0` [V]: 0x4000→`A`, 0x2000→`B`, 0x8000→`BOTTOM C`, 0x1000→`TOP C`, 0x400→`Z`, 0x800→`R`. Pozostałe układy: ta sama struktura skoków (0x8000F668, 0x8000F6D0, 0x8000F714), inne przypisania [V w kodzie, nie rozpisane].
 - Wołający: `8005FAB8…` (9 wywołań, ekran sterowania w menu) [V]. Dla portu: napisy są w ROM; przy zmianie układu sterowania (Linux/Steam Deck) wystarczy podmienić mapowanie masek na własne.
 
-## `func_80015694` – obwiednia (AABB) odcinka toru [V]
+## `func_80015694` – test bliskości punktu do odcinków toru [V] (opis poprawiony, patrz korekta niżej)
 - Args: `a0` = rekord (obiekt/statek) z `s16 +0x8E` = indeks pierwszego odcinka, `s16 +0x90` = liczba odcinków; `a1` = wyjście `s32[6]` (min x,y,z, max x,y,z) [I co do kolejności].
+  - **KOREKTA [V] po ponownym odczycie (0x80015694–0x80015A34):** `a1` jest **wejściem**, a nie wyjściem: to wskaźnik na punkt `s32[3]` (x, y, z; odczyt `lw 0x0/0x4/0x8($a1)` w 0x80015978–0x800159D8). Funkcja liczy min/max po wierzchołkach odcinków rekordu `a0` (3 osie: `t0/t1`, `t2/t3`, `t4/v1`), a na końcu **zwraca 1 tylko wtedy, gdy dla każdej osi zarówno min, jak i max leżą w odległości `< 0x2000` od współrzędnej punktu**, w przeciwnym razie 0. Nic nie zapisuje do `a1`. Jest to więc test „czy punkt jest blisko (małego) obszaru toru”, wołany z `func_80015CA0` (0x80015E60) z rekordem `*(0x8008A98C + 0x20) + 28·indeks` (rozmiar rekordu 28 B), po czym wynik 0 powoduje pominięcie. Poprzedni opis „obwiednia (AABB) – wyjście s32[6]” był błędny.
 - Dane toru: `*(0x8008A98C)` (lui 0x8009 −0x5674): `+0x10` = tablica wierzchołków (16 B: x,y,z s32 pod +0/+4/+8), `+0x1C` = tablica odcinków (20 B, 4 × `s16` indeksy wierzchołków od +0). Pętla po odcinkach liczy min/max po 4 wierzchołkach każdego [V]. Wołający: `func_80015CA0` (0x80015E60) [V].
 
 ## `func_80014DF4` / `func_80014EEC` – transformacja wektora macierzą [V]
@@ -35,3 +36,5 @@ Legenda: [V] zweryfikowane w asemblerze, [I] wniosek, [?] nieustalone.
 
 ## Zasada dla portu (Linux)
 Powyższe funkcje nie wymagają zmian: operują wyłącznie na pamięci gry i na ROM; żadna nie zależy od platformy. [I]
+
+> **Korekta (doc 58):** tabela budowana przez `func_8006AD10` w `0x800EFED0` to **tabela rekordów (domyślne czasy i nazwy)**, używana m.in. przez `func_8006AFF0` – zob. doc 58, dodatek „tabela `0x800EFED0`” [V odczyty, I wniosek].

@@ -16,7 +16,9 @@
 !/rsp.sh
 !/build_elf.sh
 !/build_tools.bat
+!/build_tools.sh
 !/apply_patches.bat
+!/apply_patches.sh
 !/patches/
 !/extra_stubs.txt
 !/hw_functions.txt
@@ -41,6 +43,7 @@
 !/port/Wipeout64Recomp/build.bat
 !/port/Wipeout64Recomp/build_clean.bat
 !/port/Wipeout64Recomp/build_module_mingw.bat
+!/port/Wipeout64Recomp/build_module_linux.sh
 !/port/Wipeout64Recomp/build_linux.sh
 !/port/Wipeout64Recomp/build_warnings.ps1
 !/port/Wipeout64Recomp/module/

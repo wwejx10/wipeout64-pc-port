@@ -45,6 +45,7 @@ Nazw handlowych broni nie przypisuję (patrz docs 13 – ROM nie ma ich jako nap
 
 ### Podwójne obrażenia (`func_80042728`, tablica 0x80001C60) [V]
 ×2 dla typów **1, 2, 3, 5, 12, 14, 15, 17, 18, 19, 22, 23, 24, 25** (wszystkie typy broni z tabeli i typ 22). Wywoływane przy 0x80042C08, gdy bajt `0x80091C28` (kod „podwójne obrażenia", flaga `0x28`; patrz docs 15 §3) jest ustawiony lub gdy włączony jest odpowiedni tryb (`D_800AA024`) [I].
+**Weryfikacja [V]:** podwojenie wykonuje `func_80042728` (wołana z 0x80042C08): tablica skoków `0x80001C60` (ROM 0x2860, 25 wpisów, indeks = typ − 1) kieruje typy **1, 2, 3, 5, 12, 14, 15, 17, 18, 19, 22, 23, 24, 25** na kod `0x80042750` (`*a0 <<= 1`), a pozostałe (4, 6–11, 13, 16, 20, 21) na zwykły powrót `0x8004275C`. Lista jest dokładnie zgodna z podaną wyżej. Warunek wywołania (bajt `0x80091C28` lub tryb `D_800AA024`) pozostaje wnioskiem [I].
 
 ## 3. Maksymalna energia (`func_80020CF8`) [V, modyfikatory I]
 Klasa zespołu = indeks statku / 3 (jak w docs 13 część 8): 0 Auricom, 1 Feisar, 2 Qirex, 3 Piranha II, 4 AG Systems. Energia bazowa z tabeli `D_8008A9A0` (ROM):

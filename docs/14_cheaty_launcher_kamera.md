@@ -232,3 +232,25 @@ Launcher: Kody → „Liczba okrążeń” (1–5 [było 1–9, patrz korekta na
 Rekord wyścigu: `func_8006AFF0` (porównanie z rekordami): rekord okrążenia przy `0x8006B0B4`, rekord wyścigu przy `0x8006B278–0x8006B27C` (suma czasów okrążeń `0x20($t0)` < tabela`+4`, ustawia flagi `+0x48/+0x49` bit 2). Hak `before_vram = 0x8006B27C`: przy aktywnym cheacie `v0 = 0` → rekord wyścigu nie jest zapisywany; rekord okrążenia bez zmian [I – nie sprawdzone w grze].
 
 **Korekta (test: crash także przy 8) [V/I]:** teza o tablicach `0x80091C44/64` była błędna – mają 8 wpisów (indeksy 0–7 poprawne), indeks 8 czyta sąsiednią tablicę, nie śmieci. Prawdziwy limit: **czasy okrążeń statku leżą w `ship+0xD0 + 4*i`** (`func_8002D350` 0x8002E2F4–0x8002E328, 0x8002E520), liczba wpisów = `D_80091DE0[klasa]` (max 5 w grze → `+0xD0..+0xE0`). `ship+0xE4` to licznik używany przez zachowania statku (doc 34), więc ≥6 okrążeń nadpisuje go (+ licznik okrążenia `ship+0xCA` sięga laps+1) → crash (crash_log: R9=9, odczyt gościnnego adresu 4 = wskaźnik NULL+4). Maks. cheatu = **5** (jak najdłuższy wyścig w grze). Więcej wymagałoby przeniesienia pól statku [?].
+
+---
+
+## Dodatek: sekwencje przycisków wbudowanych kodów gry (`func_80027648`) [V odczyt kodu; nazwy przycisków [I]; nie testowane w grze [N]]
+
+Mechanizm: `func_80027648` odczytuje aktualny stan pada 1 (`half 0x8009BD24`), poprzedni (`0x800AAED0`), wylicza nowo wciśnięte bity `nowe = cur & (cur ^ prev)` → `0x80091C2C`. Jeżeli `nowe ≠ 0`, historia 16 półsłów pod `0x800AAEF8` przesuwa się o jeden wpis (indeks 0 = najnowszy), a `hist[0] = nowe`; gdy wciśnięte jest jednocześnie `0x2030` (Z+L+R), do `hist[0]` dodawane jest `0x2030`. Wpisy: `0x2034` = Z+L+R + **C-dół** (bit 0x4), `0x2032` = + **C-lewo** (0x2), `0x2031` = + **C-prawo** (0x1), `0x2038` = + **C-góra** (0x8) – przy standardowym układzie bitów N64 (Z=0x2000, L=0x20, R=0x10) [I]. Przy wykryciu kodu `half 0x80091C22 = 0xFF` (licznik/komunikat potwierdzenia [?]).
+
+Sekwencje (od najstarszego do najnowszego wpisu, **przy trzymanych Z+L+R**; CG=C-góra, CD=C-dół, CL=C-lewo, CR=C-prawo):
+
+| flaga | kod | sekwencja | warunek |
+|---|---|---|---|
+| 0x80091C24 (amunicja, losowa kolejna broń) | 1 | CD CD CL CL CR CR CG | `word 0x80092180 == 1` i `word 0x800AA024 == 0` [V] |
+| 0x80091C26 (energia) | 2 | CG CD CL CR CG CD CL CR | jak wyżej |
+| 0x80091C27 (czas) | 3 | CG CR CL CD CG CR CL CD | jak wyżej |
+| 0x80091C2A (tor Velocitar; + bajt `0x80093249`) | 4 | CL CR CG CR CL | `word 0x80092180 == 4` i `word 0x8009238C == 1` [V] |
+| 0x80091C29 (wszystkie statki; + bajt `0x800933C9`) | 5 | CD CD CD CD CR CG CL | jak kod 4 |
+| 0x80091C28 (podwójne obrażenia; + bajt `0x80092F14 = 1`) | 6 | CL CR CD CL CR CD CG | jak kod 4 |
+
+Uwagi: kod 1 przy włączeniu od razu wywołuje `func_80043A08` (losowanie broni dla statku gracza `word 0x800A5E2C`). `word 0x80092180` = `g_gameState` (doc 03: 0 start, 1 wyścig, 4 menu) – ustawiany na 1 w `StartRace` (`func_80052E40`, tam przy `g_gameType != 0` zerowane są flagi `0x80091C24/26/27`) i na 4 w `func_8006CC4C` [V]; `word 0x800AA024` = `g_gameType` (0 = zwykły wyścig [I]); kody 1–3 działają więc **w wyścigu (stan 1) w trybie 0**, kody 4–6 **w menu (stan 4)** przy `word 0x8009238C == 1` (znaczenie [?]). Powyższe to **odczyt kodu**, nie test: zgodność z ogólnie znanymi kodami do Wipeout 64 niezweryfikowana [N]. Przy portowaniu pada na PC trzeba zmapować Z, L, R oraz cztery C-przyciski (są już używane w launcherze/engine – patrz doc 80/81).
+
+## Korekta 2026-12-27: `options+0xF` = numer toru, nie okrążenia
+Bajt `frontendOptions+0xF` to najmłodszy bajt słowa `g_trackIndex` (`+0xC`, big-endian), czyli numer toru. Dawny hak liczby okrążeń nadpisywał go (r3), co przesuwało start na Velocitar (tablica `0x8008AE48[tor]`) – patrz doc 84 §13dl. Teraz hak ustawia tylko `D_80091DE0[klasa]`. Zdania w tym doc, że `+0xF`/`+4`/`+5`/`0x800A5E30` to liczba okrążeń, są nieaktualne.

@@ -17,6 +17,7 @@ Legenda: [V] = odczytane z asemblera i **zweryfikowane na pliku ROM** (skrypt w 
 
 ## Dla modyfikacji i portu [I]
 - Dane gry (zasoby) leżą w ROM od `0x3CDF10`; każda zmiana rozmiaru pliku przesuwa kolejne offsety w tablicy `0x8B454` → przy edycji ROM trzeba przebudować tablicę (`offset[k]`) i terminator `0x3E8F10`. Dla portu (N64Recomp) tablica i dekompresja działają bez zmian, bo ROM jest czytany przez emulowany DMA (`osPiStartDma`) [I].
+  - **Weryfikacja [V] na ROM (Rev 00):** tablica pod `0x8B454` ma 64 wpisy `u32` BE (63 pliki + terminator), rosnące, pierwszy = `0x0`, ostatni = `0x3E8F10`. Offsety są **względne** do `0x3CDF10`, więc koniec danych to `0x3CDF10 + 0x3E8F10 = 0x7B6E20` (mieści się w ROM 0x800000 B). Dwa pierwsze pliki zaczynają się od `0x3CDF10` i `0x3CDF10 + 0xC0F0`.
 
 ## Weryfikacja na ROM (skrypt w chmurze) [V]
 Przeanalizowano wszystkie 63 pliki z tablicy (offset ROM = `0x3CDF10 + offset[k]`).

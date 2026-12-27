@@ -275,14 +275,16 @@ static uint8_t w64_skip_ships[16 * 0x108]; static uint32_t w64_skip_sb = 0;
 // Tablica 64 slotow (alokacja 0x200 B, wskaznik w D_800A9EB8, 8 B na slot; 0-11 rakiety i efekty/func_8003BC14,C7B8,CBA0, 12-31 pociski/func_8003DB88,E2D4, dalsze: 800396B4, 8003D8D8, 8003EB8C itd., flaga zajetosci = polslowo +4): alokowana przy aktywacji pocisku w RaceRender.
 // Na klatce pomijanej encje sa cofane, wiec slot MUSI byc cofany razem z nimi - inaczej kazda aktywacja na klatce pomijanej zostawia zajety slot (wyciek => po kilkunastu strzalach pociski gina od razu).
 static uint8_t w64_skip_slots[64 * 8]; static uint32_t w64_skip_sp = 0;
+static uint8_t w64_skip_trail[256 * 0xA8]; static uint32_t w64_skip_tp = 0;   // bufor smug/linii (D_800AA0C4, 256 x 0xA8 B): aktualizowany w rysowaniu (func_8006A3E4) - bez cofania smugi gasly 2x szybciej
 static uint8_t w64_skip_ents[0x34 * 0x48]; static uint32_t w64_skip_eb = 0;   // tablica encji (D_8009BEDC): pociski/bronie sa aktualizowane w RaceRender
 static const struct { uint32_t a, b; } w64_state_ranges[] = {
     {0x80089000u, 0x80092180u}, {0x800921A0u, 0x80098000u},
     {0x800CDE90u, 0x800CDE94u}, {0x800CE6B8u, 0x800CE6C4u},
     {0x8009BC40u, 0x8009BC68u}, {0x800A9FF0u, 0x800AA008u},   // znaczniki checkpointow (D_8009BC48) i D_800A9FF0 - ustawiane przy dodawaniu czasu w HUD
     {0x800AD6F0u, 0x800AD760u},   // liczniki migotania tarczy po trafieniu (zanikaja w rysowaniu, func_8003ED14) - bez cofania zanikaly 2x szybciej
-    {0x800E2720u, 0x800E2F30u}};  // pule czastek (0x800E2720 x30, 0x800E29F0 x8, 0x800E2AB0 x48, wpis 0x18 B): zycie i ruch liczone w rysowaniu (func_80043CC0) - bez cofania 2x szybciej
-static uint8_t w64_state_save[0x10000];   // suma zakresow = 0xF8B0
+    {0x800E2720u, 0x800E2F30u},
+    {0x800E9938u, 0x800EBE38u}};  // pula czastek 32 x 0x128 B (func_80069F60): ruch i zycie liczone w rysowaniu - bez cofania 2x szybciej  // pule czastek (0x800E2720 x30, 0x800E29F0 x8, 0x800E2AB0 x48, wpis 0x18 B): zycie i ruch liczone w rysowaniu (func_80043CC0) - bez cofania 2x szybciej
+static uint8_t w64_state_save[0x14000];   // suma zakresow = 0x11DB0
 static void w64_state_store(uint8_t* r, bool save) {
     // D_8008AEA4 = indeks podwojnego bufora wierzcholkow toru/nieba; gra przelacza go (^1) na koncu KAZDEGO RaceRender (0x8004D414).
     // Cofniecie go po klatce pomijanej sprawialo, ze nastepna klatka rysowala do bufora wciaz czytanego przez GPU => miganie toru. Zachowujemy biezaca wartosc.
@@ -534,6 +536,7 @@ static void w64_rr_begin_core(uint8_t* rdram) {
         *(uint32_t*)(rdram + 0xBEFE4u) = w64_i.anim - 1u;   // licznik animacji tekstur (+1 na render): klatka pomijana ma rysowac z tym samym stanem animacji co klatka aktualizacji (inaczej animacja skacze nierowno i tor miga)
         { uint32_t e = *(uint32_t*)(rdram + 0x9BEDCu); w64_skip_eb = (e >= 0x80000000u && e < 0x807F0000u - 0x34 * 0x48) ? (e & 0x1FFFFFFFu) : 0; if (w64_skip_eb) std::memcpy(w64_skip_ents, rdram + w64_skip_eb, sizeof(w64_skip_ents)); }
         { uint32_t sp = *(uint32_t*)(rdram + 0xA9EB8u); w64_skip_sp = (sp >= 0x80000000u && sp < 0x807F0000u - 64 * 8) ? (sp & 0x1FFFFFFFu) : 0; if (w64_skip_sp) std::memcpy(w64_skip_slots, rdram + w64_skip_sp, sizeof(w64_skip_slots)); }
+        { uint32_t tp = *(uint32_t*)(rdram + 0xAA0C4u); w64_skip_tp = (tp >= 0x80000000u && tp < 0x807F0000u - 256 * 0xA8) ? (tp & 0x1FFFFFFFu) : 0; if (w64_skip_tp) std::memcpy(w64_skip_trail, rdram + w64_skip_tp, sizeof(w64_skip_trail)); }
         w64_skip_sb = w64_shipbase(rdram); if (w64_skip_sb) std::memcpy(w64_skip_ships, rdram + w64_skip_sb, sizeof(w64_skip_ships));
         // w intro (CamHandler_Chase) kamery nie ruszamy, wiec tez nie wymuszamy przeliczenia lancucha kamery (mogło dawac miganie terenu)
         for (unsigned c = 0; c < players && c < 4; c++) { uint32_t n = w64_cam_node(rdram, (int)c); if (n) w64_cam_dirty(rdram, n); }
@@ -597,6 +600,7 @@ static void w64_rr_end_core(uint8_t* rdram) {
     }
     if (w64_i.skip && w64_skip_eb) std::memcpy(rdram + w64_skip_eb, w64_skip_ents, sizeof(w64_skip_ents));
     if (w64_i.skip && w64_skip_sp) std::memcpy(rdram + w64_skip_sp, w64_skip_slots, sizeof(w64_skip_slots));
+    if (w64_i.skip && w64_skip_tp && w64_skip_tp == (( *(uint32_t*)(rdram + 0xAA0C4u)) & 0x1FFFFFFFu)) std::memcpy(rdram + w64_skip_tp, w64_skip_trail, sizeof(w64_skip_trail));
     if (w64_i.skip && w64_skip_sb && w64_skip_sb == w64_shipbase(rdram)) {
         // Licznik eliminacji (statek +0xF0, napis ELIMINATIONS w HUD) zwieksza func_80042764 przy zniszczeniu statku, a trafienia pociskow liczy kod rysujacy (RaceRender).
         // Energia statkow (D_8009BCE0) lezy poza cofanymi zakresami, wiec smiertelny strzal na klatce pomijanej zostawia energie po smierci, a cofniecie tablicy statkow
@@ -784,7 +788,29 @@ static void w64_budget_core(uint8_t* rdram) {
     const uint32_t dl = *(uint32_t*)(rdram + 0x7FF1F4u); *(uint32_t*)(rdram + 0x7FF1F4u) = 0;
     if (mp > 185 || dl > 15500) { w64_draw_cut = std::min(w64_draw_cut + 4, 80); } else if (w64_draw_cut > 0 && (n % 60) == 0) --w64_draw_cut;
 }
-extern "C" void w64_rr_end(uint8_t* rdram) { w64_rv_end(rdram); w64_fc_end(rdram); w64_rr_end_core(rdram); w64_budget_core(rdram); }
+// Diagnostyka obiektow scenerii (docs/84 par. 13dj): haki w func_80028AE4 (gen_toml.py) zliczaja pod 0x807FF300..: +0 po filtrach nazw, +4 po tescie glebokosci, +8 narysowane,
+// +0x10 histogram z/4096 (wszystkie po filtrach), +0x50 histogram (z+r)/4096 narysowanych, +0x90 suma wpisow listy, +0x94 liczba wywolan, +0x98/9C/A0 sekcja gracza i promienie +0x92/+0x94, +0xA4 ostatnia dlugosc listy.
+// Co 120 renderow dopisuje wiersz do w64_obj_diag.txt i zeruje liczniki.
+static void w64_objdiag_core(uint8_t* rdram) {
+    static unsigned n = 0; ++n;
+    if (n % 120) return;
+    uint32_t* c = (uint32_t*)(rdram + 0x7FF300u);
+    if (c[0x94 / 4] == 0) return;
+    if (FILE* f = std::fopen("w64_obj_diag.txt", "a")) {
+        const double k = (double)c[0x94 / 4];
+        std::fprintf(f, "tor=%u okr=%u gracze=%u sek=%d r92=%d r94=%d dlugosc_listy=%u | na wywolanie: lista=%.1f po_filtrach=%.1f po_glebokosci=%.1f narysowane=%.1f\n",
+                     *(uint32_t*)(rdram + 0xC5B2Cu), (unsigned)*(uint16_t*)w64_h(rdram, 0x800A5E30u), (unsigned)*w64_p8(rdram, 0x800C5B30u),
+                     (int)c[0x98 / 4], (int)c[0x9C / 4], (int)c[0xA0 / 4], c[0xA4 / 4], c[0x90 / 4] / k, c[0] / k, c[1] / k, c[2] / k);
+        std::fprintf(f, "  hist z/4096 (wszystkie po filtrach):");
+        for (int i = 0; i < 16; i++) std::fprintf(f, " %.1f", c[0x10 / 4 + i] / k);
+        std::fprintf(f, "\n  hist (z+r)/4096 narysowanych:        ");
+        for (int i = 0; i < 16; i++) std::fprintf(f, " %.1f", c[0x50 / 4 + i] / k);
+        std::fprintf(f, "\n");
+        std::fclose(f);
+    }
+    std::memset(c, 0, 0xA8);
+}
+extern "C" void w64_rr_end(uint8_t* rdram) { w64_rv_end(rdram); w64_fc_end(rdram); w64_rr_end_core(rdram); w64_budget_core(rdram); w64_objdiag_core(rdram); }
 extern "C" int w64_opt_draw_sections();
 extern "C" void w64_force_draw_dist(uint8_t* rdram, recomp_context* ctx) {
     const unsigned players = *w64_p8(rdram, 0x800C5B30u);

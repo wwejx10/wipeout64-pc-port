@@ -323,6 +323,7 @@ static std::string joy_id(int dev) {
 static void refresh_pads() {
     for (auto* c : g_open) SDL_GameControllerClose(c);
     g_open.clear(); g_padlist.clear();
+    w64cfg::add_generic_mappings();   // pady spoza bazy SDL (mapowanie ogolne)
     for (int i = 0; i < SDL_NumJoysticks(); i++) {
         if (!SDL_IsGameController(i)) continue;
         SDL_GameController* c = SDL_GameControllerOpen(i);
@@ -519,7 +520,7 @@ static fs::path find_root() {
     std::error_code ec; fs::path dir = fs::current_path(ec);
     for (int i = 0; i < 6 && !dir.empty(); i++) {
         for (const fs::path& c : {dir, dir / "toolkit"})
-            if (fs::exists(c / "wipeout64.toml", ec) && fs::exists(c / "port" / "Wipeout64Recomp" / "build_module_mingw.bat", ec)) return c;
+            if (fs::exists(c / "wipeout64.toml", ec) && (fs::exists(c / "port" / "Wipeout64Recomp" / "build_module_mingw.bat", ec) || fs::exists(c / "port" / "Wipeout64Recomp" / "build_module_linux.sh", ec))) return c;
         if (dir == dir.parent_path()) break;
         dir = dir.parent_path();
     }
@@ -549,15 +550,20 @@ static void fix_generated(const fs::path& dir, int& n_zero, int& n_dup) {
         const std::string name = de.path().filename().string();
         if (name.rfind("funcs_", 0) != 0 || de.path().extension() != ".c") continue;
         const std::string src = read_text(de.path()); std::string out; out.reserve(src.size() + 1024); bool changed = false;
-        std::vector<std::string> seen; size_t pos = 0;
+        std::vector<std::string> seen; size_t pos = 0; bool in_page_fn = false;
         while (pos <= src.size()) {
             size_t e = src.find('\n', pos); const bool last = e == std::string::npos; if (last) e = src.size();
             std::string line = src.substr(pos, e - pos); std::string eol;
             while (!line.empty() && (line.back() == '\r')) { eol.insert(eol.begin(), line.back()); line.pop_back(); }
             size_t ws = 0; while (ws < line.size() && (line[ws] == ' ' || line[ws] == '\t')) ws++;
             const std::string indent = line.substr(0, ws), rest = line.substr(ws);
-            if (line.rfind("RECOMP_FUNC ", 0) == 0) seen.clear();
-            if (rest.rfind("0 = ", 0) == 0) {
+            if (line.rfind("RECOMP_FUNC ", 0) == 0) { seen.clear(); in_page_fn = line.find("func_80052334(") != std::string::npos || line.find("func_80054878(") != std::string::npos; }
+            if (in_page_fn && rest.rfind("ctx->r", 0) == 0 && rest.size() > 8 && rest.find(" = ADD32(ctx->r") != std::string::npos && rest.compare(rest.size() - 8, 8, "0X27E4);") == 0) {
+                // menu GAME SELECT ma wpis EXIT: strona OPTIONS (0x800927E4) jest przesunieta o jeden wpis (0x80092824) - jak w fix_generated.py
+                line = indent + rest.substr(0, rest.size() - 8) + "0X2824);"; changed = true;
+            } else if (rest.rfind("DDIV(", 0) == 0 && rest.size() > 10 && rest.compare(rest.size() - 10, 10, "&lo, &hi);") == 0) {
+                line = indent + rest.substr(0, rest.size() - 10) + "(int64_t*)&lo, (int64_t*)&hi);"; changed = true;
+            } else if (rest.rfind("0 = ", 0) == 0) {
                 std::string expr = rest.substr(4); while (!expr.empty() && (expr.back() == ' ' || expr.back() == '\t')) expr.pop_back();
                 if (!expr.empty() && expr.back() == ';') { expr.pop_back(); line = indent + "(void)(" + expr + ");"; n_zero++; changed = true; }
             } else if (rest.rfind("gpr jr_addend_", 0) == 0 && rest.size() > 4 && rest.compare(rest.size() - 4, 4, " = 0") != 0 && rest.back() == ';') {
@@ -638,7 +644,7 @@ static void wiz_main(fs::path rom) {
 #ifdef _WIN32
         run_cmd("cmd.exe /c build_module_mingw.bat", pdir);
 #else
-        run_cmd("bash build_linux.sh", pdir);
+        run_cmd("bash build_module_linux.sh", pdir);
 #endif
         if (g_wiz_cancel) { step_fail(3, T("Anulowano.")); goto done; }
         if (!fs::exists(pdir / "build" / kModule, ec)) { step_fail(3, T("Budowa modułu gry nie powiodła się. Sprawdź połączenie z internetem (kompilator jest pobierany przy pierwszej budowie) i spróbuj ponownie. Szczegóły w logu setupu.")); goto done; }
@@ -921,8 +927,14 @@ static void tab_video() {
     if (ImGui::Combo(T("Płynność"), &f, fpsL, 2)) g_cfg.fps = f ? 30 : 60;
     Tip("60 FPS to płynna wersja z interpolacja klatek. 30 FPS to oryginalna liczba klatek gry.");
     static const char* rl[] = {"auto", "vulkan", "d3d12"};
+#ifdef _WIN32
+    const int nrl = 3;
+#else
+    const int nrl = 2;   // Linux: brak D3D12
+    if (g_cfg.renderer == "d3d12") g_cfg.renderer = "auto";
+#endif
     int r = g_cfg.renderer == "vulkan" ? 1 : g_cfg.renderer == "d3d12" ? 2 : 0; ImGui::SetNextItemWidth(250);
-    if (ImGui::Combo("Renderer", &r, rl, 3)) g_cfg.renderer = rl[r];
+    if (ImGui::Combo("Renderer", &r, rl, nrl)) g_cfg.renderer = rl[r];
     Tip("Interfejs graficzny. Auto wybiera najlepszy, Vulkan lub D3D12 wymusza konkretny.");
     static const int rh[] = {480, 720, 1080, 1440, 2160};
     static const char* resL[] = {"480p (854x480)", "720p (1280x720)", "1080p (1920x1080)", "1440p (2560x1440)", "4K (3840x2160)"};
@@ -1375,7 +1387,7 @@ int main(int argc, char** argv) {
         while (SDL_PollEvent(&e)) {
             ImGui_ImplSDL2_ProcessEvent(&e);
             if (e.type == SDL_QUIT) run = false;
-            if (e.type == SDL_CONTROLLERDEVICEADDED || e.type == SDL_CONTROLLERDEVICEREMOVED) refresh_pads();
+            if (e.type == SDL_CONTROLLERDEVICEADDED || e.type == SDL_CONTROLLERDEVICEREMOVED || e.type == SDL_JOYDEVICEADDED || e.type == SDL_JOYDEVICEREMOVED) refresh_pads();
             if (e.type == SDL_KEYDOWN && !e.key.repeat && g_listen < 0 && g_wl_w < 0 && !ImGui::GetIO().WantTextInput) codes_feed(e.key.keysym.scancode);
             handle_capture(e);
             wep_capture(e); fc_capture(e);

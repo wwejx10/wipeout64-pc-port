@@ -41,3 +41,6 @@ Do zmierzenia: liczba obiektów scenerii (`obiektow_scenerii`), sekcja gracza i 
 
 ## Stan końcowy (publikacja)
 Eksperymenty (skalowanie promieni obiektów `+0x92/+0x94` hakiem w `func_8001A560`, skalowanie płaszczyzny odcięcia `D_80089FC0`) nie dały efektu i zostały usunięte z kodu. Zasięg rysowania toru ograniczony do 35 sekcji (launcher, config, silnik); artefakty graficzne powyżej tej wartości – przyczyna nieznana [?].
+
+## Aktualizacja 2026-12-27 [I]
+Prawdopodobna przyczyna artefaktów przy ds > 35 (i granicy 22 sekcji w oryginale) to przepełnienie `s16` współrzędnych wierzchołków toru – szczegóły i pomiar na danych ROM: doc 84 §13di. Eksperymenty z promieniami obiektów i `D_80089FC0` były więc w złym miejscu.

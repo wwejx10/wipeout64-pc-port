@@ -209,4 +209,34 @@ inline void ini_kv_set(const std::string& sec, const std::string& key, const cha
     ini_put(s, sec, v.empty() ? nullptr : &v); ini_write(s);
 }
 
+// Obsluga dowolnych padow: urzadzenia, ktorych SDL nie ma w bazie mapowan (nie sa "game controllerem"), dostaja mapowanie ogolne
+// (a b x y, bumpery, galki, krzyzak; spusty jako osie 4/5 albo przyciski 6/7). Dzieki temu dziala kazdy pad, nie tylko XInput.
+inline std::vector<std::string>& generic_guids() { static std::vector<std::string> v; return v; }
+inline bool is_generic_pad(int dev) { char g[64]; SDL_JoystickGetGUIDString(SDL_JoystickGetDeviceGUID(dev), g, sizeof g); const auto& v = generic_guids(); return std::find(v.begin(), v.end(), std::string(g)) != v.end(); }
+inline void add_generic_mapping(int dev) {
+    if (SDL_IsGameController(dev)) return;
+    SDL_Joystick* j = SDL_JoystickOpen(dev); if (!j) return;
+    const int axes = SDL_JoystickNumAxes(j), btns = SDL_JoystickNumButtons(j), hats = SDL_JoystickNumHats(j);
+    char g[64]; SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(j), g, sizeof g);
+    const char* nm = SDL_JoystickName(j); std::string name = nm ? nm : "Pad";
+    for (char& c : name) if (c == ',') c = ' ';
+    SDL_JoystickClose(j);
+    if (axes < 2 || btns < 4) return;
+    std::string m = std::string(g) + "," + name + ",a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,leftx:a0,lefty:a1";
+    const bool trig_axes = axes >= 6;
+    if (axes >= 4) m += trig_axes ? ",rightx:a2,righty:a5" : ",rightx:a2,righty:a3";
+    if (trig_axes) m += ",lefttrigger:a3,righttrigger:a4";
+    int b = 6;
+    if (!trig_axes && btns >= 8) { m += ",lefttrigger:b6,righttrigger:b7"; b = 8; }
+    if (btns > b) m += ",back:b" + std::to_string(b);
+    if (btns > b + 1) m += ",start:b" + std::to_string(b + 1);
+    if (btns > b + 2) m += ",leftstick:b" + std::to_string(b + 2);
+    if (btns > b + 3) m += ",rightstick:b" + std::to_string(b + 3);
+    if (hats > 0) m += ",dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2";
+    else if (btns >= b + 8) m += ",dpup:b" + std::to_string(b + 4) + ",dpdown:b" + std::to_string(b + 5) + ",dpleft:b" + std::to_string(b + 6) + ",dpright:b" + std::to_string(b + 7);
+    if (SDL_GameControllerAddMapping(m.c_str()) >= 0) generic_guids().push_back(g);
+    if (SDL_IsGameController(dev)) std::fprintf(stdout, "Pad bez mapowania w bazie SDL - uzywam mapowania ogolnego: %s\n", name.c_str());
+}
+inline void add_generic_mappings() { for (int i = 0; i < SDL_NumJoysticks(); i++) add_generic_mapping(i); }
+
 }  // namespace w64cfg

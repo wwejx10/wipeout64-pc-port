@@ -21,6 +21,7 @@ Gdy `g_gameType == 6` (doc 17):
 ## Dalej [V]
 - Gdy `ship+0x10 & 0x10` → skok do końca (0x80022A20).
 - Dla `fp` (numer statku) pobiera dwa wpisy z tablicy `D_800A9F9C` (wpisy po 16 B, indeks z `ship+0xCC`), porównuje, wywołuje `func_80023588(statki, fp)` (zwraca numer innego statku lub −1) i zależnie od wyniku `func_80022F38` (AI bez rywala) albo `func_80022FD0` (z rywalem, gdy `((a1) & …) < 0x20`) – procedury sterowania [I – nie czytałem].
+  - **Weryfikacja [V] (`func_80023588`, odczyt 0x80023588–0x8002366C):** `(a0 = tablica statków, a1 = numer statku)`. Szuka pozycji statku `a1` w tablicy rankingu (wskaźnik pod `0x800AA02C`, wpisy po 4 B, halfword `+2` = numer statku; liczba wpisów (halfword) pod `0x8009BC70`). Następnie bierze wpis o **jedną pozycję wcześniej** (z zawinięciem z 0 na ostatni), pomija statki z bitami `0x81000000` w `ship+0xB0` oraz sam statek `a1` i próbuje tak najwyżej 15 razy; zwraca numer pierwszego pasującego statku albo **−1**. Czyli to „statek bezpośrednio przed nami w rankingu” (`func_80023674` = analogicznie za nami, zob. doc 80). Czy pozycja 0 to lider [I]. Wynik jest zapisywany do `ship+0xC1` w 0x80021E00 (skok z 0x80021DFC) tylko gdy to nie jest statek gracza (porównania z `0x800A5E2C` i, w trybach 2–4 graczy, z `0x800A9F8C/9F90`) [V].
 - Dla `ship+0xC6 == 0` (statek AI/poziom 0) wyznaczane są przedziały według `s4` (siedem testów `(s4 + k) & 0xFFFF < n`) i wartości z `D_80091B48[…+2]` – wybór „strefy" zakrętu [I].
 
 ## Uzupełnienie: tablice z ROM-u i źródła zmiennych [V]

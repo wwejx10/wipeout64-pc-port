@@ -12,6 +12,7 @@
 Bajty: **2, 3, 4, 5** (potem 255, 255, 216, 241 … dane innej tablicy). Indeks = bajt `+0x8` wskazanej struktury (`0x8($t4)`, `$t4 = *(sp+0x2A0)`) – wartość z ustawień wyścigu [I: liczba okrążeń wybrana w menu, indeks 0..3].
 - Ta sama tabela jest używana w `func_800339C0` (doc 22): odejmowanie czasu tylko dopóki `ship+0xCA < tabela[i] + 1`.
 - Wniosek [I]: próg (2, 3, 4, 5) = indeks ostatniego okrążenia (liczone od 0) dla opcji 3, 4, 5, 6 okrążeń; `RaceInit` ustawia `laps − 1` (doc 02, `+0x0F`). Nie sprawdziłem, czy menu rzeczywiście oferuje 3–6.
+  - **KOREKTA [V] (doc 14, „Poprawka po teście” i „Korekta (crash także przy 8)”):** indeksem `D_80091DE0[ ]` jest **klasa prędkości** (`options+4`, 0–3, ten sam bajt co `D_800A10C0`, zob. doc 39), a nie liczba okrążeń wybrana w menu. Dowód: cheat „liczba okrążeń” działał dopiero po dopisaniu `D_80091DE0[klasa] = laps` w haku (Phantom, wartość 2 – bez efektu przed poprawką). Maksymalny wpis w ROM = 5 (liczba pól czasów okrążeń statku `ship+0xD0…+0xE0`). Czy liczba okrążeń = wartość tablicy czy +1 (pomiary w doc 77 wspominają 3 okrążenia na torach 1P): [?]. Hipoteza „menu oferuje 3–6 okrążeń” – nie potwierdzona.
 
 ## Źródło `s6` – `func_80030A1C(?, ship)` [V z asemblera 0x8002E98C i pseudokodu `hud.c.c`]
 - W pętli HUD (po statkach `s1`, warunek `ship+0xF4 != 0`, 0x8002E954) `s6 = func_80030A1C(…, ship)` (0x8002E98C–E994) – **miejsce statku w wyścigu**; funkcja woła też `func_800415BC`.

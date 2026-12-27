@@ -18,7 +18,7 @@ Plik logu: `w64_diag.txt` (w katalogu uruchomienia gry). Kod do usunięcia po te
 ## Wyniki pomiaru (2026-12-26, Piranha II, ds=35, zasięg statków 300%, 3 okrążenia na torach 1P + 1 okrążenie 4P) [V]
 - 1P (7 torów, 310–467 sekcji): pula macierzy max 66/204, obiekty toru max 143/200, bufor DL max 5352/17368 B, przekroczeń 0, ALERT 0, czas renderu max ok. 21 ms.
 - 4P (tor 1): pula max 136/204, DL max 5504 B (2808 w oknie), przekroczeń 0.
-- Wniosek [I]: ok. 1 wpis puli na rysowaną sekcję; cały tor (310–467 sekcji) przekroczyłby pulę 204 → wymaga przeniesienia bufora ramki; ds do ok. 90 (1P) mieści się w limitach.
+- Wniosek [I]: z pomiaru (66 wpisów puli przy ds = 35) wychodzi **ok. 1,9 wpisu puli na rysowaną sekcję** (nie 1:1 – wlicza też m.in. statki; skład wpisów nie rozbity [?]); cały tor (310–467 sekcji) przekroczyłby pulę 204 w każdym wariancie → wymaga przeniesienia bufora ramki. Ekstrapolacja liniowa: pula 204 wystarczyłaby do ds ≈ 100 (1P); **nie testowane** (poprzednia wartość „ok. 90” też była tylko szacunkiem). Rzeczywisty limit przy ds > 35 wyznaczają widoczne artefakty (decyzja: zostaje 35).
 ## Wdrożone po pomiarze
 - (WYCOFANE, patrz niżej) suwak do 100, limity 90/70/55/45; awaryjne obniżanie zasięgu (`cut`), gdy pula > 185 lub DL > 15500 B (log: pole `cut`, ALERT).
 
@@ -30,6 +30,7 @@ Pomysł na więcej [I, nie wdrożone]: wołać `func_80016E34` wielokrotnie dla 
 - Użytkownik: ds=35 brak artefaktów, ds=40 mniej, ds=44 dużo (rozciągnięte fragmenty toru w tych samych miejscach każdego okrążenia).
 - Poprawka do pomiaru: pula macierzy NIE rośnie z liczbą sekcji (ds 44: mp ≤ 63, jak przy 35) – macierz jest przydzielana na wywołanie `func_80016E34`, nie na sekcję. Wcześniejszy wniosek „1 wpis/sekcję" jest błędny.
 - [V] Perspektywa: `RaceRender` 0x8004C34C woła `guPerspective`-odpowiednik (80078E50) z fov 82,22, near 16.0, **far = `D_80089FC0`** (s32), ustawiane w `func_8001A560` (0x8001A6AC): 1P 0x4000 (16384), pozostałe 0x5FFF/0x3000/0x2555 zależnie od liczby graczy (gałąź 1P=0x4000 [V], reszta [I]).
+  - **KOREKTA [V] po odczycie `func_8001A560` (0x8001A64C–0x8001A6B0):** wartość `far` (`D_80089FC0`, zapis `sw` w 0x8001A6AC) zależy od liczby graczy `0x800C5B30`: **1 gracz → 0x4000, 2 graczy → 0x3000, 3–4 graczy → 0x2555**; dla innych wartości (0, ≥5) `far` nie jest tu zapisywany. Wartości 0x5FFF (2P) i 0x4AA9 (3–4P) to **inne pola**: progi `s16` w rekordzie tablicy `*(0x8008A98C)+0x20` (`+0x92` i `+0x94`) używane w pętli wyboru rysowanych sekcji (porównanie `|pierwsza składowa różnicy| < +0x92`, podwajane gdy `+0x96 & 1`, w 0x8001A708–0x8001A740; kolejne składowe analogicznie z `+0x94` – nie czytane dalej [?]). Wcześniejszy zapis „0x5FFF/0x3000/0x2555 zależnie od liczby graczy” mieszał dwa różne parametry.
 - [I] Hipoteza: sekcje dalej niż far są obcinane/źle rzutowane → rozciągnięte trójkąty. Eksperyment (`w64_far_scale` w `libultra_stubs.cpp`, kopia `.bak_pre_far`): far = bazowy × ds/22 (max 32000), ustawiany na początku każdego renderu. W logu pole `far=`.
 
 **Wynik eksperymentu z far: bez zmian przy ds=44 [O] → hipoteza odrzucona, kod wycofany** (kopia `libultra_stubs.cpp.bak_far_exp`). Artefakty przy ds>35 pozostają niewyjaśnione [?]; użytkownik uznał 30–35 za wystarczające.
