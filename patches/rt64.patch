@@ -762,17 +762,17 @@
                          // Add the amount of display ticks that correspond to the remaining frames.
 --- a/src/render/rt64_framebuffer_renderer.cpp
 +++ b/src/render/rt64_framebuffer_renderer.cpp
-@@ -3,6 +3,10 @@
- //
+@@ -4,6 +4,10 @@
  
  #include "rt64_framebuffer_renderer.h"
-+
+ 
 +#include <algorithm>
 +#include <cmath>
 +#include <cstdio>
- 
++
  #include "../include/rt64_extended_gbi.h"
  
+ #include "common/rt64_elapsed_timer.h"
 @@ -52,6 +56,8 @@
  namespace RT64 {
      // Helper functions.
@@ -782,7 +782,16 @@
      RenderRect convertFixedRect(FixedRect rect, hlslpp::float2 resScale, int32_t fbWidth, float aspectRatioScale, float extOriginPercentage, int32_t horizontalMisalignment, uint16_t leftOrigin, uint16_t rightOrigin) {
          if (!rect.isNull()) {
              auto computeOrigin = [=](uint16_t origin) {
-@@ -1688,7 +1694,26 @@
+@@ -78,6 +84,8 @@
+             int32_t bottom = lround(rect.bottom(true) * resScale.y);
+             left = correctMisalignment(left, leftOrigin);
+             right = correctMisalignment(right, rightOrigin);
++            // W64: korekta niewspolosiowosci moze dac ujemny lewy brzeg. Vulkan wymaga scissora z przesunieciem >= 0, a sterowniki Linuksa wycinaja wtedy caly rysunek (np. ciemna warstwa pauzy znikala w niektorych rozmiarach okna).
++            left = std::max(left, 0);
+             return RenderRect(left, top, right, bottom);
+         }
+         else {
+@@ -1688,7 +1696,26 @@
                              break;
                          }
  

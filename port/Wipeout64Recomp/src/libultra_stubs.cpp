@@ -790,8 +790,10 @@ static void w64_budget_core(uint8_t* rdram) {
 }
 // Diagnostyka obiektow scenerii (docs/84 par. 13dj): haki w func_80028AE4 (gen_toml.py) zliczaja pod 0x807FF300..: +0 po filtrach nazw, +4 po tescie glebokosci, +8 narysowane,
 // +0x10 histogram z/4096 (wszystkie po filtrach), +0x50 histogram (z+r)/4096 narysowanych, +0x90 suma wpisow listy, +0x94 liczba wywolan, +0x98/9C/A0 sekcja gracza i promienie +0x92/+0x94, +0xA4 ostatnia dlugosc listy.
-// Co 120 renderow dopisuje wiersz do w64_obj_diag.txt i zeruje liczniki.
+// Tylko przy zmiennej srodowiskowej W64_OBJ_DIAG: co 120 renderow dopisuje wiersz do w64_obj_diag.txt i zeruje liczniki.
 static void w64_objdiag_core(uint8_t* rdram) {
+    static const bool enabled = (std::getenv("W64_OBJ_DIAG") != nullptr);   // domyslnie wylaczone (wczesniej log rosl bez konca); wlaczanie: zmienna srodowiskowa W64_OBJ_DIAG=1
+    if (!enabled) return;
     static unsigned n = 0; ++n;
     if (n % 120) return;
     uint32_t* c = (uint32_t*)(rdram + 0x7FF300u);
@@ -811,6 +813,64 @@ static void w64_objdiag_core(uint8_t* rdram) {
     std::memset(c, 0, 0xA8);
 }
 extern "C" void w64_rr_end(uint8_t* rdram) { w64_rv_end(rdram); w64_fc_end(rdram); w64_rr_end_core(rdram); w64_budget_core(rdram); w64_objdiag_core(rdram); }
+// --- Ochrona przed brakiem miejsca na stercie gry w func_8000E2E4 (Scene.c: model nieba, wolany z func_8004F3A8) ---
+// Gra nie sprawdza wyniku HeapAlloc: gdy zwroci 0, zapis idzie pod adres 0 i proces ginie (SEGV). Hak (gen_toml.py) wola to tuz po kazdym HeapAlloc
+// (which=1: bufor wierzcholkow, which=2: lista wyswietlania). Gdy v0 == 0: najpierw bufor zapasowy poza sterta (nizej); gdy zadanie jest wieksze niz slot,
+// zapis stanu sterty do w64_heap_diag.txt, wyzerowanie wskaznikow wynikowych, odtworzenie rejestrow z ramki func_8000E2E4 i powrot (zwraca 1).
+#define W64_FB_BASE 0x80600000u
+#define W64_FB_SLOT 0x4000u
+extern "C" int w64_heap_foreign(uint32_t p) { return p >= W64_FB_BASE && p < W64_FB_BASE + 8u * W64_FB_SLOT; }
+static inline uint32_t w64_rw(uint8_t* rdram, uint32_t a) { return *(uint32_t*)(rdram + (a & 0x1FFFFFFFu)); }
+static inline void w64_ww(uint8_t* rdram, uint32_t a, uint32_t v) { *(uint32_t*)(rdram + (a & 0x1FFFFFFFu)) = v; }
+extern "C" int w64_heap_guard(uint8_t* rdram, recomp_context* ctx, int which) {
+    if ((uint32_t)ctx->r2 != 0) return 0;   // alokacja sie udala
+    // Zapasowy bufor poza sterta gry (gdy sterta jest pelna, a gra potrzebuje np. modelu medalu po wyscigu): 8 slotow po 16 KB w nieuzywanej gornej
+    // czesci RDRAM (0x80600000..0x80620000). HeapFree na takim wskazniku jest pomijany (hak w func_8000EC94 -> w64_heap_foreign).
+    {
+        const uint32_t need = which == 1 ? (uint32_t)ctx->r22 * 16u : (uint32_t)ctx->r16 * 8u;
+        static unsigned slot = 0, used = 0;
+        if (need <= W64_FB_SLOT && need != 0) {
+            const uint32_t addr = W64_FB_BASE + (slot++ & 7u) * W64_FB_SLOT;
+            std::memset(rdram + (addr & 0x1FFFFFFFu), 0, need);
+            ctx->r2 = (gpr)(int32_t)addr;
+            if (used++ < 5) if (FILE* f = std::fopen("w64_heap_diag.txt", "a")) { std::fprintf(f, "ZAPAS: sterta pelna, zadano %u B -> bufor zapasowy 0x%08X (nr %u)\n", need, addr, used); std::fclose(f); }
+            return 0;
+        }
+    }
+    static unsigned fails = 0;
+    fails++;
+    if (fails <= 20 || (fails & (fails - 1)) == 0) {   // pierwsze 20 i potem potegi dwojki (log nie rosnie bez konca)
+        if (FILE* f = std::fopen("w64_heap_diag.txt", "a")) {
+            const uint32_t heap = w64_rw(rdram, 0x80099610u);
+            const uint32_t sz = which == 1 ? (uint32_t)ctx->r22 * 16u : (uint32_t)ctx->r16 * 8u;
+            std::fprintf(f, "HeapAlloc zwrocil 0 (nr %u): %s, zadany rozmiar %u B, sterta=0x%08X, rozmiar=%u, wolne=%u, tryb gry=%u\n", fails,
+                         which == 1 ? "bufor wierzcholkow" : "lista wyswietlania", sz, heap, heap ? w64_rw(rdram, heap + 4) : 0u, heap ? w64_rw(rdram, heap + 8) : 0u,
+                         (unsigned)*w64_p8(rdram, 0x800AA024u));
+            if (fails <= 3 && heap && (heap & 0x1FFFFFFFu) < 0x7FFFE0u) {
+                std::fprintf(f, "  bloki: (uzyty, rozmiar, linia, dane)\n");
+                uint32_t b = w64_rw(rdram, heap + 0x10);
+                for (int i = 0; b && (b & 0x1FFFFFFFu) < 0x7FFFE0u && i < 400; i++) {
+                    std::fprintf(f, "  %3d: %u %8u %6u 0x%08X\n", i, w64_rw(rdram, b), w64_rw(rdram, b + 4), w64_rw(rdram, b + 0x18), w64_rw(rdram, b + 0xC));
+                    b = w64_rw(rdram, b + 0x10);
+                }
+            }
+            std::fclose(f);
+        }
+    }
+    // wskazniki wynikowe (argumenty 5 i 6 func_8000E2E4 trzymane w s2/s4): lista wyswietlania zawsze, bufor wierzcholkow przy bledzie nr 1
+    if ((uint32_t)ctx->r20) w64_ww(rdram, (uint32_t)ctx->r20, 0);
+    if (which == 1 && (uint32_t)ctx->r18) w64_ww(rdram, (uint32_t)ctx->r18, 0);
+    // odtworzenie rejestrow zachowywanych i stosu (func_8000E2E4: ramka 0x58)
+    const uint32_t sp = (uint32_t)ctx->r29;
+    ctx->r16 = (gpr)(int32_t)w64_rw(rdram, sp + 0x30); ctx->r17 = (gpr)(int32_t)w64_rw(rdram, sp + 0x34);
+    ctx->r18 = (gpr)(int32_t)w64_rw(rdram, sp + 0x38); ctx->r19 = (gpr)(int32_t)w64_rw(rdram, sp + 0x3C);
+    ctx->r20 = (gpr)(int32_t)w64_rw(rdram, sp + 0x40); ctx->r21 = (gpr)(int32_t)w64_rw(rdram, sp + 0x44);
+    ctx->r22 = (gpr)(int32_t)w64_rw(rdram, sp + 0x48); ctx->r23 = (gpr)(int32_t)w64_rw(rdram, sp + 0x4C);
+    ctx->r30 = (gpr)(int32_t)w64_rw(rdram, sp + 0x50); ctx->r31 = (gpr)(int32_t)w64_rw(rdram, sp + 0x54);
+    ctx->r29 = (gpr)(int32_t)(sp + 0x58u);
+    ctx->r2 = 0;
+    return 1;
+}
 extern "C" int w64_opt_draw_sections();
 extern "C" void w64_force_draw_dist(uint8_t* rdram, recomp_context* ctx) {
     const unsigned players = *w64_p8(rdram, 0x800C5B30u);

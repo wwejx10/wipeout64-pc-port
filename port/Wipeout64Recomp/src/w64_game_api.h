@@ -49,6 +49,8 @@ typedef struct W64Host {
     void (*w64_rr_end)(uint8_t*);
     int (*w64_rumble_enabled)(void);
     void (*w64_sky_blend)(uint8_t*);
+    int (*w64_heap_guard)(uint8_t*, recomp_context*, int which);
+    int (*w64_heap_foreign)(uint32_t);
     void (*w64_spin_yield)(uint8_t*, recomp_context*);
     void (*w64_state_log)(uint8_t*, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned);
     // funkcje libultra (sufiks _recomp) - lista w w64_host_os.def

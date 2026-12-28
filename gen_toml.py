@@ -142,6 +142,14 @@ for _fn, _pc, _txt in (('func_80049B6C', 0x80049CB0, 'MEM_W(0, ctx->r17) = 0;'),
 # Zasieg rysowania toru zalezy w grze od liczby graczy (1 gracz 22, 2: 18, 3: 14, 4: 10 sekcji). Tuz po wyliczeniu go (s0 w func_80017760,
 # tuz przed rysowaniem toru, 0x80017914) wymuszamy wartosc jak dla 1 gracza (w64_force_draw_dist w libultra_stubs.cpp).
 out += ['[[patches.hook]]', 'func = "func_80017760"', 'before_vram = 0x80017914', 'text = "w64_force_draw_dist(rdram, ctx);"', '']
+# Ochrona przed brakiem miejsca na stercie (func_8000E2E4: model nieba z func_8004F3A8 nie sprawdza wyniku HeapAlloc; na Steam Decku zapis pod adres 0 -> SEGV).
+out += ['[[patches.hook]]', 'func = "func_8000E2E4"', 'before_vram = 0x8000E360', 'text = "if (w64_heap_guard(rdram, ctx, 1)) return;"', '']
+out += ['[[patches.hook]]', 'func = "func_8000E2E4"', 'before_vram = 0x8000E37C', 'text = "if (w64_heap_guard(rdram, ctx, 2)) return;"', '']
+# HeapFree (func_8000EC94, a0=sterta, a1=wskaznik): wskazniki do zapasowego bufora poza sterta (patrz w64_heap_guard) nie sa zwalniane.
+out += ['[[patches.hook]]', 'func = "func_8000EC94"', 'before_vram = 0x8000EC94', 'text = "if (w64_heap_foreign((uint32_t)ctx->r5)) return;"', '']
+# Gdy sterta nie dala bufora na liste wyswietlania, wskaznik *(0x80091C98) = 0: zamiast rozkazu "wykonaj liste z adresu 0" (zawieszal RSP/RT64) wstaw NOOP.
+out += ['[[patches.hook]]', 'func = "func_8004F3A8"', 'before_vram = 0x8004F608', 'text = "if (MEM_W(0X1C98, ctx->r2) == 0) { MEM_W(0, ctx->r4) = 0; MEM_W(4, ctx->r4) = 0; goto L_8004F618; }"', '']
+# (Hak w func_8004F3A8 pomijajacy reszte funkcji po nieudanej alokacji USUNIETY: reszta funkcji rysuje m.in. medal po wyscigu; bez niego medal znikal.)
 # Pierscien nieba: po jego zbudowaniu w64_sky_blend usrednia kolory na stykach paneli (tekstury 56x36).
 for fname, jrpc in (('func_800651EC', 0x80065888), ('func_80065890', 0x80065BA8)):
     out += ['[[patches.hook]]', f'func = "{fname}"', f'before_vram = 0x{jrpc:08X}', f'text = "w64_sky_blend(rdram);"', '']

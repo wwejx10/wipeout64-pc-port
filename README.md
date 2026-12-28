@@ -19,8 +19,8 @@ Polish version: [README.pl.md](README.pl.md). Research notes: [docs/](docs/00_ST
 5. Run `Wipeout64Launcher.exe`.
 
 ## Downloads and platforms
-- **Windows 10/11 (x64):** `Wipeout64-PC-Port-v1.2-win64.zip` – unpack, run `Wipeout64Launcher.exe`, pick your ROM.
-- **Linux / Steam Deck (x64):** `Wipeout64-PC-Port-v1.2-linux-x64.zip` – unpack, run `./launcher` (or `./Wipeout64Launcher`), pick your ROM. Needs a recent distribution (glibc 2.38+, e.g. SteamOS 3.5+, Ubuntu 24.04+). On first start the launcher recompiles the game from your ROM and builds the game module (it uses the system `gcc`/`clang` + `cmake` + `ninja`, or downloads a portable conda-forge toolchain when they are missing – internet needed once, several hundred MB, removed afterwards). Tested on a Steam Deck.
+- **Windows 10/11 (x64):** `Wipeout64-PC-Port-v1.2.1-win64.zip` – unpack, run `Wipeout64Launcher.exe`, pick your ROM.
+- **Linux / Steam Deck (x64):** `Wipeout64-PC-Port-v1.2.1-linux-x64.zip` – unpack, run `./launcher` (or `./Wipeout64Launcher`), pick your ROM. Needs a recent distribution (glibc 2.38+, e.g. SteamOS 3.5+, Ubuntu 24.04+). On first start the launcher recompiles the game from your ROM and builds the game module (it uses the system `gcc`/`clang` + `cmake` + `ninja`, or downloads a portable conda-forge toolchain when they are missing – internet needed once, several hundred MB, removed afterwards). Tested on a Steam Deck.
 
 Neither package contains the ROM or any game code; both are generated on your machine from your own dump.
 

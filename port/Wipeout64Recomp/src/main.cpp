@@ -55,6 +55,11 @@
 #undef False
 #undef Always
 #include <time.h>
+#include <signal.h>
+#include <execinfo.h>
+#include <dlfcn.h>
+#include <ucontext.h>
+#include <unistd.h>
 static inline unsigned long long GetTickCount64() { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return (unsigned long long)ts.tv_sec * 1000ULL + (unsigned long long)(ts.tv_nsec / 1000000); }
 #endif
 
@@ -855,6 +860,60 @@ static void w64_watchdog_thread() {
 
 #ifndef _WIN32
 static void w64_dump_all_threads(const char*) {}
+
+// Diagnostyka awarii (Linux): crash_log.txt z adresem bledu, rejestrami, mapa duzych obszarow pamieci i stosem
+// (nazwy func_XXXXXXXX z modulu gry). Adres w pamieci gry = adres bledu - baza rdram (najwiekszy obszar rw w mapie).
+static void w64_linux_crash_handler(int sig, siginfo_t* si, void* uctx) {
+    if (g_quit_requested) { _exit(0); }
+    FILE* f = std::fopen("crash_log.txt", "w");
+    auto both = [&](const char* fmt, ...) {
+        va_list a1; va_start(a1, fmt); std::vfprintf(stderr, fmt, a1); va_end(a1);
+        if (f) { va_list a2; va_start(a2, fmt); std::vfprintf(f, fmt, a2); va_end(a2); }
+    };
+    both("\n*** AWARIA: sygnal %d (%s), adres bledu %p, kod %d\n", sig, strsignal(sig), si ? si->si_addr : nullptr, si ? si->si_code : 0);
+    ucontext_t* uc = (ucontext_t*)uctx;
+    if (uc) {
+        const greg_t* g = uc->uc_mcontext.gregs;
+        both("    RIP=%016llX RSP=%016llX RBP=%016llX\n", (unsigned long long)g[REG_RIP], (unsigned long long)g[REG_RSP], (unsigned long long)g[REG_RBP]);
+        both("    RAX=%016llX RBX=%016llX RCX=%016llX RDX=%016llX\n", (unsigned long long)g[REG_RAX], (unsigned long long)g[REG_RBX], (unsigned long long)g[REG_RCX], (unsigned long long)g[REG_RDX]);
+        both("    RSI=%016llX RDI=%016llX R8 =%016llX R9 =%016llX\n", (unsigned long long)g[REG_RSI], (unsigned long long)g[REG_RDI], (unsigned long long)g[REG_R8], (unsigned long long)g[REG_R9]);
+        both("    R10=%016llX R11=%016llX R12=%016llX R13=%016llX\n", (unsigned long long)g[REG_R10], (unsigned long long)g[REG_R11], (unsigned long long)g[REG_R12], (unsigned long long)g[REG_R13]);
+        both("    R14=%016llX R15=%016llX\n", (unsigned long long)g[REG_R14], (unsigned long long)g[REG_R15]);
+    }
+    both("Duze obszary pamieci (>= 256 MB), z /proc/self/maps:\n");
+    if (FILE* m = std::fopen("/proc/self/maps", "r")) {
+        char line[512];
+        while (std::fgets(line, sizeof(line), m)) {
+            unsigned long long lo = 0, hi = 0;
+            if (std::sscanf(line, "%llx-%llx", &lo, &hi) == 2 && hi - lo >= (256ULL << 20)) both("    %s", line);
+        }
+        std::fclose(m);
+    }
+    both("Stos:\n");
+    void* frames[64];
+    int n = backtrace(frames, 64);
+    for (int i = 0; i < n; i++) {
+        Dl_info di{};
+        if (dladdr(frames[i], &di) && di.dli_sname) {
+            both("  #%02d %s + 0x%llX (%s)\n", i, di.dli_sname, (unsigned long long)((char*)frames[i] - (char*)di.dli_saddr), di.dli_fname ? di.dli_fname : "?");
+        } else if (di.dli_fname) {
+            both("  #%02d %p (%s + 0x%llX)\n", i, frames[i], di.dli_fname, (unsigned long long)((char*)frames[i] - (char*)di.dli_fbase));
+        } else {
+            both("  #%02d %p\n", i, frames[i]);
+        }
+    }
+    if (f) std::fclose(f);
+    // Przywroc domyslna obsluge: ponowny blad zakonczy proces (i zostawi zrzut pamieci systemu).
+    ::signal(sig, SIG_DFL);
+}
+
+static void w64_install_linux_crash_handler() {
+    struct sigaction sa{};
+    sa.sa_sigaction = w64_linux_crash_handler;
+    sa.sa_flags = SA_SIGINFO | SA_RESETHAND;
+    sigemptyset(&sa.sa_mask);
+    for (int sg : { SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT }) sigaction(sg, &sa, nullptr);
+}
 #endif
 
 // ---------------------------------------------------------------------------
@@ -879,6 +938,8 @@ int main(int argc, char** argv) {
     }
     SetUnhandledExceptionFilter(crash_filter);
     std::set_terminate(w64_terminate_handler);
+#else
+    w64_install_linux_crash_handler();
 #endif
     recomp::Version project_version{};
     if (!recomp::Version::from_string("0.1.0", project_version)) {

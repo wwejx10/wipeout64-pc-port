@@ -34,6 +34,8 @@ int w64_ui_hidden(int);
 void w64_spd_begin(uint8_t*, uint32_t);
 void w64_spd_end(uint8_t*);
 void w64_sky_blend(uint8_t*);
+int w64_heap_guard(uint8_t*, recomp_context*, int);
+int w64_heap_foreign(uint32_t);
 void w64_spin_yield(uint8_t*, recomp_context*);
 void w64_state_log(uint8_t*, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned);
 #define W64_OS(n) void n##_recomp(uint8_t*, recomp_context*);
@@ -89,6 +91,8 @@ const W64GameInfo* w64_load_game_module(std::string& err) {
     host.w64_spd_begin = w64_spd_begin;
     host.w64_spd_end = w64_spd_end;
     host.w64_sky_blend = w64_sky_blend;
+    host.w64_heap_guard = w64_heap_guard;
+    host.w64_heap_foreign = w64_heap_foreign;
     host.w64_spin_yield = w64_spin_yield;
     host.w64_state_log = w64_state_log;
 #define W64_OS(n) host.n##_recomp = n##_recomp;

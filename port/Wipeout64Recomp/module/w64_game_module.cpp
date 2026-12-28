@@ -38,6 +38,8 @@ void w64_spd_begin(uint8_t* r, uint32_t s) { g_host->w64_spd_begin(r, s); }
 void w64_spd_end(uint8_t* r) { g_host->w64_spd_end(r); }
 int w64_rumble_enabled(void) { return g_host->w64_rumble_enabled(); }
 void w64_sky_blend(uint8_t* r) { g_host->w64_sky_blend(r); }
+int w64_heap_guard(uint8_t* r, recomp_context* c, int which) { return g_host->w64_heap_guard(r, c, which); }
+int w64_heap_foreign(uint32_t p) { return g_host->w64_heap_foreign(p); }
 void w64_spin_yield(uint8_t* r, recomp_context* c) { g_host->w64_spin_yield(r, c); }
 void w64_state_log(uint8_t* r, unsigned a0, unsigned a1, unsigned a2, unsigned a3, unsigned a4, unsigned a5, unsigned a6, unsigned a7) { g_host->w64_state_log(r, a0, a1, a2, a3, a4, a5, a6, a7); }
 

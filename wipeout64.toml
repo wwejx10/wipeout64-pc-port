@@ -528,6 +528,26 @@ before_vram = 0x80017914
 text = "w64_force_draw_dist(rdram, ctx);"
 
 [[patches.hook]]
+func = "func_8000E2E4"
+before_vram = 0x8000E360
+text = "if (w64_heap_guard(rdram, ctx, 1)) return;"
+
+[[patches.hook]]
+func = "func_8000E2E4"
+before_vram = 0x8000E37C
+text = "if (w64_heap_guard(rdram, ctx, 2)) return;"
+
+[[patches.hook]]
+func = "func_8000EC94"
+before_vram = 0x8000EC94
+text = "if (w64_heap_foreign((uint32_t)ctx->r5)) return;"
+
+[[patches.hook]]
+func = "func_8004F3A8"
+before_vram = 0x8004F608
+text = "if (MEM_W(0X1C98, ctx->r2) == 0) { MEM_W(0, ctx->r4) = 0; MEM_W(4, ctx->r4) = 0; goto L_8004F618; }"
+
+[[patches.hook]]
 func = "func_800651EC"
 before_vram = 0x80065888
 text = "w64_sky_blend(rdram);"
@@ -648,6 +668,71 @@ before_vram = 0x80011448
 text = "MEM_W(0x1BC, ctx->r29) = 1; ctx->r2 = ADD32(MEM_W(0x20C, ctx->r29), (int32_t)((uint32_t)(int32_t)(int16_t)MEM_H(0x0, ctx->r17) << 2)); goto L_80011484;"
 
 [[patches.hook]]
+func = "func_80028AE4"
+before_vram = 0x80028BC8
+text = "{ MEM_W(0, (gpr)(int32_t)0x807FF390) += (int32_t)ctx->r2; MEM_W(0, (gpr)(int32_t)0x807FF394) += 1; MEM_W(0, (gpr)(int32_t)0x807FF398) = (int32_t)MEM_H(0x98, ctx->r19); MEM_W(0, (gpr)(int32_t)0x807FF39C) = (int32_t)MEM_H(0x92, ctx->r19); MEM_W(0, (gpr)(int32_t)0x807FF3A0) = (int32_t)MEM_H(0x94, ctx->r19); MEM_W(0, (gpr)(int32_t)0x807FF3A4) = (int32_t)ctx->r2; }"
+
+[[patches.hook]]
+func = "func_80028AE4"
+before_vram = 0x80029130
+text = "{ MEM_W(0, (gpr)(int32_t)0x807FF300) += 1; }"
+
+[[patches.hook]]
+func = "func_80028AE4"
+before_vram = 0x80029198
+text = "{ int32_t w64z = (int32_t)ctx->r2; int32_t w64b = w64z < 0 ? 0 : (w64z >> 12); if (w64b > 15) w64b = 15; MEM_W(0, (gpr)(int32_t)(0x807FF310 + 4 * w64b)) += 1; }"
+
+[[patches.hook]]
+func = "func_80028AE4"
+before_vram = 0x800291BC
+text = "{ MEM_W(0, (gpr)(int32_t)0x807FF304) += 1; }"
+
+[[patches.hook]]
+func = "func_80028AE4"
+before_vram = 0x800292A8
+text = "{ int32_t w64d = (int32_t)MEM_W(0x18, ctx->r29); int32_t w64b = w64d < 0 ? 0 : (w64d >> 12); if (w64b > 15) w64b = 15; MEM_W(0, (gpr)(int32_t)0x807FF308) += 1; MEM_W(0, (gpr)(int32_t)(0x807FF350 + 4 * w64b)) += 1; }"
+
+[[patches.hook]]
+func = "func_8001A560"
+before_vram = 0x8001A71C
+text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r3 = (gpr)(int32_t)((int32_t)ctx->r3 * 2);"
+
+[[patches.hook]]
+func = "func_8001A560"
+before_vram = 0x8001A734
+text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r3 = (gpr)(int32_t)((int32_t)ctx->r3 * 2);"
+
+[[patches.hook]]
+func = "func_8001A560"
+before_vram = 0x8001A7F0
+text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r9 = (gpr)(int32_t)((int32_t)ctx->r9 * 2);"
+
+[[patches.hook]]
+func = "func_8001A560"
+before_vram = 0x8001A888
+text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r3 = (gpr)(int32_t)((int32_t)ctx->r3 * 2);"
+
+[[patches.hook]]
+func = "func_8001A560"
+before_vram = 0x8001A944
+text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r9 = (gpr)(int32_t)((int32_t)ctx->r9 * 2);"
+
+[[patches.hook]]
+func = "func_8001A560"
+before_vram = 0x8001A9DC
+text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r3 = (gpr)(int32_t)((int32_t)ctx->r3 * 2);"
+
+[[patches.hook]]
+func = "func_8001A560"
+before_vram = 0x8001AA98
+text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r9 = (gpr)(int32_t)((int32_t)ctx->r9 * 2);"
+
+[[patches.hook]]
+func = "func_8001A560"
+before_vram = 0x8001AAD4
+text = "if ((int16_t)ctx->r21 >= 0x80) goto L_8001AB10;"
+
+[[patches.hook]]
 func = "func_8004D470"
 before_vram = 0x8004D470
 text = "{ int32_t w64e = (int32_t)((uint32_t)ctx->r7 - ((uint32_t)ctx->r4 + 0x4D0u)); if (w64e > (int32_t)MEM_W(0, (gpr)(int32_t)0x807FF1F4)) MEM_W(0, (gpr)(int32_t)0x807FF1F4) = w64e; if (w64e > 0x43D8) MEM_W(0, (gpr)(int32_t)0x807FF1F8) = MEM_W(0, (gpr)(int32_t)0x807FF1F8) + 1; }"
@@ -655,7 +740,7 @@ text = "{ int32_t w64e = (int32_t)((uint32_t)ctx->r7 - ((uint32_t)ctx->r4 + 0x4D
 [[patches.hook]]
 func = "func_80029A70"
 before_vram = 0x80029B64
-text = "{ int w64l = w64_cheat(9); if (w64l >= 1 && w64l <= 5) { ctx->r3 = (gpr)w64l; if ((uint32_t)(ctx->r7 & 0xFF) < 4u) MEM_B(0, (gpr)(int32_t)(0x80091DE0u + (uint32_t)(ctx->r7 & 0xFF))) = (uint8_t)w64l; } }"
+text = "{ int w64l = w64_cheat(9); if (w64l >= 1 && w64l <= 5) { if ((uint32_t)(ctx->r7 & 0xFF) < 4u) MEM_B(0, (gpr)(int32_t)(0x80091DE0u + (uint32_t)(ctx->r7 & 0xFF))) = (uint8_t)w64l; } }"
 
 [[patches.hook]]
 func = "func_8006AFF0"

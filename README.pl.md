@@ -17,8 +17,8 @@ Port **Wipeout 64 (USA, Rev 00)** na PC zbudowany na [N64Recomp](https://github.
 5. Uruchom `Wipeout64Launcher.exe`.
 
 ## Do pobrania i platformy
-- **Windows 10/11 (x64):** `Wipeout64-PC-Port-v1.2-win64.zip` – rozpakuj, uruchom `Wipeout64Launcher.exe`, wskaż swój ROM.
-- **Linux / Steam Deck (x64):** `Wipeout64-PC-Port-v1.2-linux-x64.zip` – rozpakuj, uruchom `./launcher` (lub `./Wipeout64Launcher`), wskaż swój ROM. Wymagana jest nowa dystrybucja (glibc 2.38+, np. SteamOS 3.5+, Ubuntu 24.04+). Przy pierwszym starcie launcher rekompiluje grę z Twojego ROM-u i buduje moduł gry (używa systemowego `gcc`/`clang` + `cmake` + `ninja`, a gdy ich brak, pobiera przenośny zestaw narzędzi z conda-forge – jednorazowo potrzebny internet, kilkaset MB, potem jest usuwany). Przetestowane na Steam Decku.
+- **Windows 10/11 (x64):** `Wipeout64-PC-Port-v1.2.1-win64.zip` – rozpakuj, uruchom `Wipeout64Launcher.exe`, wskaż swój ROM.
+- **Linux / Steam Deck (x64):** `Wipeout64-PC-Port-v1.2.1-linux-x64.zip` – rozpakuj, uruchom `./launcher` (lub `./Wipeout64Launcher`), wskaż swój ROM. Wymagana jest nowa dystrybucja (glibc 2.38+, np. SteamOS 3.5+, Ubuntu 24.04+). Przy pierwszym starcie launcher rekompiluje grę z Twojego ROM-u i buduje moduł gry (używa systemowego `gcc`/`clang` + `cmake` + `ninja`, a gdy ich brak, pobiera przenośny zestaw narzędzi z conda-forge – jednorazowo potrzebny internet, kilkaset MB, potem jest usuwany). Przetestowane na Steam Decku.
 
 Żadna paczka nie zawiera ROM-u ani kodu gry; oba powstają na Twoim komputerze z własnego zrzutu.
 
