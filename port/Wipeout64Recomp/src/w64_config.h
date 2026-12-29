@@ -54,6 +54,7 @@ struct Config {
     std::string renderer = "auto"; // auto | vulkan | d3d12
     int res_h = 720;              // wysokosc okna: 480/720/1080/1440/2160 (16:9); wewnetrzna rozdzielczosc dobiera sie sama (calkowita wielokrotnosc 240 linii)
     int draw_sections = 25;       // sekcje toru (oryginal: 1P 22, 4P 10)
+    int far_scenery = 200;        // zasieg terenu/obiektow wokol toru w % (100 = jak w grze, 200 = domyslnie; tylko 1 gracz; czytane przez haka w func_8001A560 przez w64_cheat(101))
     bool fullscreen = false;
     std::string rom;              // sciezka do ROM-u (pusta = baserom.z64 obok gry)
     bool autosave = true;         // automatyczny zapis (launcher: flaga autosave_off.txt)
@@ -133,6 +134,7 @@ inline bool load(Config& c, const char* path) {
             else if (k == "renderer") c.renderer = v;
             else if (k == "resolution") { int v2 = std::atoi(v.c_str()); if (v2 >= 240 && v2 <= 4320) c.res_h = v2; }
             else if (k == "draw_sections") c.draw_sections = std::clamp(std::atoi(v.c_str()), 5, 35);
+            else if (k == "far_scenery") c.far_scenery = std::clamp(std::atoi(v.c_str()), 100, 300);
             else if (k == "fullscreen") c.fullscreen = std::atoi(v.c_str()) != 0;
         } else if (sec == "game") {
             if (k == "rom") c.rom = v;
@@ -154,7 +156,7 @@ inline bool load(Config& c, const char* path) {
 inline bool save(const Config& c, const char* path) {
     FILE* f = std::fopen(path, "wb");
     if (!f) return false;
-    std::fprintf(f, "; Wipeout 64 Recompiled - konfiguracja (edytowana przez launcher)\n[video]\nfps=%d\nrenderer=%s\nresolution=%d\ndraw_sections=%d\nfullscreen=%d\n", c.fps, c.renderer.c_str(), c.res_h, c.draw_sections, c.fullscreen ? 1 : 0);
+    std::fprintf(f, "; Wipeout 64 Recompiled - konfiguracja (edytowana przez launcher)\n[video]\nfps=%d\nrenderer=%s\nresolution=%d\ndraw_sections=%d\nfar_scenery=%d\nfullscreen=%d\n", c.fps, c.renderer.c_str(), c.res_h, c.draw_sections, c.far_scenery, c.fullscreen ? 1 : 0);
     std::fprintf(f, "\n[game]\nrom=%s\nfast_start=%d\n", c.rom.c_str(), c.fast_start ? 1 : 0);
     std::fprintf(f, "\n[save]\nautosave=%d\nautoload=%d\n", c.autosave ? 1 : 0, c.autoload ? 1 : 0);
     for (int k = 0; k < 4; k++) {

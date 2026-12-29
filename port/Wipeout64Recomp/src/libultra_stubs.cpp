@@ -12,6 +12,8 @@
 #include <algorithm>
 #include <cstdio>
 #include <atomic>
+#include <mutex>
+#include <thread>
 #include <cstdint>
 #include <cstdarg>
 #include "recomp.h"
@@ -54,8 +56,26 @@ static uint8_t w64_data_crc(const uint8_t* d) {
         }
     return ret;
 }
+// Zapis karty pamieci (wipeout64_pak.bin). Gra zapisuje karte po 32 bajty (118 razy przy starcie z zapisem), a dawniej kazdy zapis przepisywal caly plik 32 KB
+// w watku gry. Dysk lub antywirus potrafia to spowolnic, a dluzsza przerwa watku gry w wywolaniach systemowych jest przyczyna zawieszenia (doc 87).
+// Teraz zapis tylko oznacza karte jako zmieniona; plik zapisuje watek w tle (co 250 ms, jesli byla zmiana) oraz synchronicznie w w64_pak_flush_now()
+// (wolane przy zamykaniu gry z main.cpp i przez atexit). Odczyt pliku jest tylko raz, na starcie (g_pak_loaded), wiec nie trzeba go synchronizowac.
+static std::atomic<bool> g_pak_dirty{false};
+static std::atomic<bool> g_pak_writer_started{false};
+static std::mutex g_pak_file_mu;
+extern "C" void w64_pak_flush_now() {
+    std::lock_guard<std::mutex> lk(g_pak_file_mu);
+    if (!g_pak_dirty.exchange(false)) return;   // znacznik zmiany zerujemy przed kopia: zapis, ktory skonczy sie pozniej, ustawi go ponownie
+    uint8_t snap[sizeof g_pak];
+    std::memcpy(snap, g_pak, sizeof snap);
+    if (FILE* f = std::fopen("wipeout64_pak.bin", "wb")) { std::fwrite(snap, 1, sizeof snap, f); std::fclose(f); }
+}
 static void w64_pak_save() {
-    if (FILE* f = std::fopen("wipeout64_pak.bin", "wb")) { std::fwrite(g_pak, 1, sizeof g_pak, f); std::fclose(f); }
+    g_pak_dirty.store(true);   // wolane po zmianie g_pak
+    if (!g_pak_writer_started.exchange(true)) {
+        std::atexit([] { w64_pak_flush_now(); });
+        std::thread([] { for (;;) { std::this_thread::sleep_for(std::chrono::milliseconds(250)); if (g_pak_dirty.load()) w64_pak_flush_now(); } }).detach();
+    }
 }
 static void w64_pif_process() {
     int i = 0, chan = 0;
@@ -417,6 +437,30 @@ static void w64_apply_give_weapon(uint8_t* rdram) {
 }
 extern "C" int w64_cheat(int id);
 // Kody wbudowane w gre (flagi, ktore normalnie ustawia kombinacja Z+L+R + C): wartosc 1 wpisywana tylko dla wlaczonych w launcherze.
+// Kod "Odblokuj wszystkie challenge" (cheat 12, docs/88): odblokowuje wszystkie wyzwania bez dawania medali i bez zmiany zapisu.
+// Struktury [V, docs/88]: tablice pozycji menu (0x40 B na pozycje) list wyzwan: Race, Time Trial, Weapon, Super Combo; pozycja i (0..6) = wyzwanie i+1.
+// Pozycje 1..5 odblokowuje bajt +0x25 (gra ustawia go w func_80054F08, gdy medal poprzedniego wyzwania != 0), pozycja 6 (zlote) bajt +0x39 = 0 (func_800551AC).
+// Medale to bajt +0x28 rekordow zestawow (7 x 0x2C B), ich nie ruszamy. Typ Super Combo w menu glownym: bajt 0x8009351D (+0x39 pozycji 17 tablicy 0x800930A4).
+// Po wyl. kodu przywracamy stan wynikajacy z medali (tak jak liczy go gra).
+static void w64_unlock_challenges(uint8_t* rdram) {
+    static const uint32_t kMenu[4] = {0x80093564u, 0x80093DE4u, 0x800941E4u, 0x800945E4u};
+    static const uint32_t kSet[4]  = {0x80094BE4u, 0x80094D18u, 0x80094E4Cu, 0x80094F80u};
+    static bool prev = false;
+    const bool on = w64_cheat(12) != 0;
+    if (!on && !prev) return;
+    bool combo_ok = true;   // medale 0..5 w zestawach Race, Time Trial i Weapon != 0 (warunek gry na odblokowanie Super Combo, func_80054FF8)
+    for (int s = 0; s < 4; s++) {
+        for (int i = 1; i <= 6; i++) {
+            const uint32_t it = kMenu[s] + 0x40u * (uint32_t)i;
+            if (on) { *w64_p8(rdram, it + 0x25u) = 1; *w64_p8(rdram, it + 0x39u) = 0; }
+            else if (i < 6) *w64_p8(rdram, it + 0x25u) = *w64_p8(rdram, kSet[s] + 0x2Cu * (uint32_t)(i - 1) + 0x28u) != 0 ? 1 : 0;
+            else *w64_p8(rdram, it + 0x39u) = *w64_p8(rdram, kSet[s] + 0x131u) != 0 ? 0 : 1;
+        }
+        if (s < 3) for (int i = 0; i < 6; i++) if (*w64_p8(rdram, kSet[s] + 0x2Cu * (uint32_t)i + 0x28u) == 0) combo_ok = false;
+    }
+    *w64_p8(rdram, 0x8009351Du) = (on || combo_ok) ? 0 : 1;
+    prev = on;
+}
 // Wolane z dyspozytora stanow (menu) i z kroku wyscigu. 
 static void w64_apply_cheats(uint8_t* rdram, int where) {
     static const uint32_t flag[6] = {0x80091C26u, 0x80091C27u, 0x80091C24u, 0x80091C28u, 0x80091C29u, 0x80091C2Au};   // energy, time, ammo, damage, ships, velocitar
@@ -426,7 +470,8 @@ static void w64_apply_cheats(uint8_t* rdram, int where) {
     // "Wszystkie statki" / "Velocitar" robia w grze tez cos wiecej niz flaga: wlaczaja wpis w tablicy menu (bajt +0x125 wpisu 0x800932A4, +0x1A5 wpisu 0x800930A4).
     if (w64_cheat(6)) { *w64_p8(rdram, 0x800933C9u) = 1; any = true; }
     if (w64_cheat(7)) { *w64_p8(rdram, 0x80093249u) = 1; any = true; }
-    if (w64_cheat(12)) { *w64_p8(rdram, 0x8009351Du) = 0; any = true; }   // Super-Combo: wpis 17 tablicy menu 0x800930A4 (+0x39 = "zablokowany"), jak kod AR 8009351D 0000
+    w64_unlock_challenges(rdram);   // cheat 12: wszystkie wyzwania (w tym typ Super Combo, bajt 0x8009351D = wpis 17 tablicy menu 0x800930A4, +0x39 = "zablokowany")
+    if (w64_cheat(12)) any = true;
     if (any && !logged[where]) {
         logged[where] = true;
     }
@@ -885,9 +930,32 @@ extern "C" void w64_force_draw_dist(uint8_t* rdram, recomp_context* ctx) {
 }
 extern "C" int w64_opt_fast_start();
 // Hak na func_8005B2D4 (gen_toml.py): wywolywany co klatke dyspozytora stanow gry; obsluguje tez wpis EXIT w menu.
+// Stan schedulera gry dla zrzutu F12 / watchdoga (main.cpp). Licznik rosnie przy kazdym wywolaniu dyspozytora stanow (watek gry zyje).
+static std::atomic<unsigned> g_w64_state_ticks{0};
+static std::atomic<uint8_t*> g_w64_sched_rdram{nullptr};
+// Klucz "scheduler zajety": 0, gdy nie ma zadania RSP ani RDP w toku; inaczej wartosc zalezna od obu wskaznikow (ta sama wartosc = to samo zadanie).
+extern "C" unsigned w64_sched_busy_key() {
+    uint8_t* rd = g_w64_sched_rdram.load(std::memory_order_relaxed);
+    if (!rd) return 0;
+    const uint32_t rsp = *(volatile uint32_t*)(rd + (0x800CBE04u & 0x1FFFFFFFu)), rdp = *(volatile uint32_t*)(rd + (0x800CBE08u & 0x1FFFFFFFu));
+    if (!rsp && !rdp) return 0;
+    const uint32_t k = rsp * 2654435761u ^ rdp;
+    return k ? k : 1u;
+}
+// Opis do bufora: adresy schedulera gry [V, doc 87]: OSSc 0x800CBB90, interruptQ 0x800CBBD0 (validCount +8, msgCount +0x10), curRSPTask 0x800CBE04,
+// curRDPTask 0x800CBE08, frameCount 0x800CBE0C. Odczyty bez blokad - wartosci informacyjne (moga byc chwilowo niespojne).
+extern "C" int w64_sched_snapshot(char* buf, int n) {
+    uint8_t* rd = g_w64_sched_rdram.load(std::memory_order_relaxed);
+    if (!rd) return std::snprintf(buf, (size_t)n, "[scheduler] brak danych (gra nie doszla do dyspozytora stanow)\n");
+    auto r32 = [&](uint32_t a) { return *(volatile uint32_t*)(rd + (a & 0x1FFFFFFFu)); };
+    return std::snprintf(buf, (size_t)n, "[scheduler] frameCount=%u curRSPTask=0x%08X curRDPTask=0x%08X interruptQ: validCount=%u/msgCount=%u; klatki dyspozytora=%u\n",
+        r32(0x800CBE0Cu), r32(0x800CBE04u), r32(0x800CBE08u), r32(0x800CBBD0u + 8u), r32(0x800CBBD0u + 0x10u), g_w64_state_ticks.load(std::memory_order_relaxed));
+}
 extern "C" void w64_state_log(uint8_t* rdram, unsigned a0, unsigned a1, unsigned a2, unsigned a3, unsigned a4, unsigned a5, unsigned a6, unsigned a7) {
     if (a0 == 0xFA110010u) { w64_menu_exit(rdram); return; }
     if (a0 == 0xFA110011u) { w64_menu_quit(); return; }   // wpis EXIT w menu GAME SELECT
+    g_w64_sched_rdram.store(rdram, std::memory_order_relaxed);
+    g_w64_state_ticks.fetch_add(1, std::memory_order_relaxed);
     (void)a2; (void)a4; (void)a5;
     w64_menu_frame(rdram);
     w64_apply_cheats(rdram, 0);
@@ -1097,7 +1165,7 @@ extern "C" void w64_autosave(uint8_t* rdram, recomp_context* ctx, w64_fn_t* fn, 
     
 }
 
-// Potwierdzenie w menu po wyscigu (hak w func_8006CDB0): cursor 1 = NEXT CHALLENGE, 2 = GO TO MENU -> zapis; 0 = REPLAY CHALLENGE -> nic.
+// Potwierdzenie w menu po wyscigu (hak w func_8006CDB0): kursor 0 = REPLAY CHALLENGE (nic), 1 = GO TO MENU, 2 = NEXT CHALLENGE (srodkowa linia) -> zapis dla 1 i 2 (doc 87 par. 2.5).
 // Gdy notatka gry juz jest w wirtualnym paku, dane zapisujemy bezposrednio do g_pak (bez SI, wiec bez ryzyka rozsynchronizowania pada).
 // Gdy notatki nie ma (pierwszy zapis), ustawiamy w64_save_pending - sekwencje zakladania pliku wykona w64_autosave z dyspozytora stanow.
 extern "C" void w64_race_exit(uint8_t* rdram, recomp_context* ctx, w64_fn_t* fn, int cursor) {

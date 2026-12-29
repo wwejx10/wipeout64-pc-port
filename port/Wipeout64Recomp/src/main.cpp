@@ -21,6 +21,13 @@
 #include <chrono>
 #include <cmath>
 #include <cstdarg>
+#ifndef _WIN32
+#include <dirent.h>
+#include <unistd.h>
+#include <csignal>
+#include <execinfo.h>
+#include <sys/syscall.h>
+#endif
 
 #include "ultramodern/ultra64.h"
 #include "ultramodern/ultramodern.hpp"
@@ -298,6 +305,20 @@ static bool g_game_started = false;
 static std::atomic<int> g_vi_ticks{0};
 static std::atomic<long long> g_hb_main_ms{0};   // znacznik zywotnosci watku glownego (update_gfx), dla watchdoga zawieszen
 
+// Stan schedulera gry dla zrzutu F12 / watchdoga (libultra_stubs.cpp): licznik klatek dyspozytora stanow gry (rosnie co klatke, gdy watek gry zyje)
+// oraz opis stanu kolejek schedulera czytany z RDRAM (informacyjnie, bez blokad).
+extern "C" void w64_pak_flush_now();   // libultra_stubs.cpp: zapisuje oczekujacy zapis karty pamieci na dysk
+extern "C" unsigned w64_sched_busy_key();
+extern "C" int w64_sched_snapshot(char* buf, int n);
+
+// hang_log.txt rosnie przy kazdym zrzucie; powyzej 512 KB stary plik trafia do hang_log.old.txt (zastepuje poprzedni), zapis idzie do nowego.
+static FILE* w64_open_hang_log() {
+    std::error_code ec;
+    const auto sz = std::filesystem::file_size("hang_log.txt", ec);
+    if (!ec && sz > 512u * 1024u) { std::error_code ec2; std::filesystem::rename("hang_log.txt", "hang_log.old.txt", ec2); }
+    return std::fopen("hang_log.txt", "a");
+}
+
 static void on_vi() {
     g_vi_ticks.fetch_add(1, std::memory_order_relaxed);
 }
@@ -319,6 +340,7 @@ static void update_gfx(void*) {
         case SDL_QUIT:
             if (!g_quit_requested) {
                 g_quit_requested = true;
+                w64_pak_flush_now();   // przy zamykaniu proces bywa konczony bez atexit (crash_filter / TerminateProcess) - zapis musi byc na dysku wczesniej
                 ultramodern::quit();
             }
             break;
@@ -485,17 +507,18 @@ extern "C" int w64_opt_draw_sections() { return w64_cfg().draw_sections; }
 extern "C" int w64_opt_autosave() { return w64_cfg().autosave ? 1 : 0; }
 // Kody z launchera (zakladka Cheats): sekcja [cheats] w w64_launcher.ini obok exe, linie "nazwa=1". Odswiezany co ~1 s (zmiana bez restartu gry).
 // Numery: 0 night (bez nieba), 1 ai_freeze (SI stoi), 2 energy, 3 time, 4 ammo, 5 damage, 6 ships, 7 velocitar, 8 ai_noweapons (SI nie strzela),
-// 9 laps (liczba okrazen, 0 = wg menu), 10 speed (mnoznik predkosci statku gracza w %, 0 = wylaczony), 11 freecam, 12 supercombo (odblokowanie Super-Combo),
+// 9 laps (liczba okrazen, 0 = wg menu), 10 speed (mnoznik predkosci statku gracza w %, 0 = wylaczony), 11 freecam, 12 challenges (odblokowanie wszystkich wyzwan, bez medali),
 // 13 hoh (Heaven or Hell: kazde obrazenie niszczy statek), 14 autopilot (nieskonczony, tylko gracz), 15 gamespeed (tempo gry w %, 0 = wylaczone), 16 floorhug (Floor Hugger: grawitacja wzdluz normalnej toru), 19 phantompain (statki SI wygladaja jak Piranha II), 18 shipdraw (zasieg rysowania statkow w % progu, 0 = wg gry), 17 weaponpool (maska bitowa broni losowanych po podniesieniu bonusu, bit = numer broni; 0 = wg gry); 20+N (21..39) = waga broni N w tej puli (klucze pw1..pw19 w cheats.txt). Wartosc to liczba z pliku (0 = wylaczone).
 extern "C" { volatile long long w64_pak_screen_ms = 0; }   // ustawiane przez hak menedzera pamieci, czytane przez RT64 (podpowiedz ze strzalkami)
 extern "C" int w64_cheat(int id) {
     if (id == 100) { w64_pak_screen_ms = w64_now_ms(); return 0; }
+    if (id == 101) return w64_cfg().far_scenery;   // zasieg terenu/obiektow wokol toru w % (launcher: Obraz), czytany przez haki w func_8001A560 (gen_toml.py) przy budowie list obiektow w RaceInit
     // Pamiec podreczna "duchow" modeli statkow (Stealth u kazdego statku, patrz gen_toml.py): 0x7FFFFFFF = wyczysc, bit 30 = zapisz (k<<24 | adres&0xFFFFFF), bit 29 = odczytaj (k)
     static uint32_t w64_ghost[16];
     if (id == 0x7FFFFFFF) { for (uint32_t& g : w64_ghost) g = 0; return 0; }
     if (id & (1 << 30)) { w64_ghost[(id >> 24) & 15] = 0x80000000u | ((uint32_t)id & 0xFFFFFFu); return 0; }
     if (id & (1 << 29)) return (int)w64_ghost[id & 15];
-    static const char* const names[20] = {"night", "ai_freeze", "energy", "time", "ammo", "damage", "ships", "velocitar", "ai_noweapons", "laps", "speed", "freecam", "supercombo", "hoh", "autopilot", "gamespeed", "floorhug", "weaponpool", "shipdraw", "phantompain"};
+    static const char* const names[20] = {"night", "ai_freeze", "energy", "time", "ammo", "damage", "ships", "velocitar", "ai_noweapons", "laps", "speed", "freecam", "challenges", "hoh", "autopilot", "gamespeed", "floorhug", "weaponpool", "shipdraw", "phantompain"};
     static int st[40]; static long long last = -100000;
     const long long now = (long long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
     if (now - last > 1000) {
@@ -675,7 +698,7 @@ static void w64_audio_watch() {
     spec.channels = (Uint8)output_channels;
     spec.samples = 0x200;
     const SDL_AudioDeviceID nd = SDL_OpenAudioDevice(nullptr, false, &spec, nullptr, 0);
-    if (FILE* f = std::fopen("hang_log.txt", "a")) {
+    if (FILE* f = w64_open_hang_log()) {
         std::fprintf(f, "[audio] kolejka stoi w miejscu (%u B) - ponowne otwarcie urzadzenia: %s\n", q, nd ? "OK" : SDL_GetError());
         std::fclose(f);
     }
@@ -805,8 +828,9 @@ static void w64_terminate_handler() {
 static void w64_dump_all_threads(const char* why) {
     static std::mutex m;
     std::lock_guard<std::mutex> lock{ m };
-    FILE* f = std::fopen("hang_log.txt", "a");
+    FILE* f = w64_open_hang_log();
     log_both(f, "\n==== zrzut watkow: %s ====\n", why);
+    { char sb[640]; w64_sched_snapshot(sb, (int)sizeof(sb)); log_both(f, "%s", sb); }
     const DWORD self = GetCurrentThreadId();
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
     if (snap != INVALID_HANDLE_VALUE) {
@@ -835,31 +859,55 @@ static void w64_dump_all_threads(const char* why) {
     }
     if (f) std::fclose(f);
 }
-static void w64_watchdog_thread() {
-    int dumps = 0;
-    bool armed = true;
-    int last_vi = 0;
-    long long vi_change_ms = 0;
-    for (;;) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(500));
-        if (!g_game_started) continue;
-        const long long now = (long long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-        const int vi = g_vi_ticks.load(std::memory_order_relaxed);
-        if (vi != last_vi || vi_change_ms == 0) { last_vi = vi; vi_change_ms = now; }
-        const bool main_stalled = (now - g_hb_main_ms.load(std::memory_order_relaxed)) > 4000;
-        const bool vi_stalled = (now - vi_change_ms) > 4000;
-        if (!main_stalled && !vi_stalled) { armed = true; continue; }
-        if (armed && dumps < 3) {
-            armed = false;
-            dumps++;
-            w64_dump_all_threads(main_stalled ? "watek glowny stoi > 4 s" : "watek VI stoi > 4 s");
-        }
-    }
-}
 #endif
 
 #ifndef _WIN32
-static void w64_dump_all_threads(const char*) {}
+// Zrzut stosow wszystkich watkow (F12) do hang_log.txt: kazdemu watkowi z /proc/self/task wysylamy SIGUSR2, a handler zapisuje jego stos
+// (backtrace_symbols_fd, bez alokacji). Watki po kolei, zeby wpisy sie nie mieszaly.
+static volatile int g_dump_fd = -1;
+static void w64_dump_sig_handler(int) {
+    if (g_dump_fd < 0) return;
+    void* frames[48];
+    const int n = backtrace(frames, 48);
+    backtrace_symbols_fd(frames, n, g_dump_fd);
+}
+static void w64_dump_all_threads(const char* why) {
+    static std::mutex m;
+    std::lock_guard<std::mutex> lock{ m };
+    static bool installed = false;
+    if (!installed) {
+        struct sigaction sa{};
+        sa.sa_handler = w64_dump_sig_handler;
+        sa.sa_flags = SA_RESTART;
+        sigemptyset(&sa.sa_mask);
+        sigaction(SIGUSR2, &sa, nullptr);
+        installed = true;
+    }
+    FILE* f = w64_open_hang_log();
+    if (!f) return;
+    std::fprintf(f, "\n==== zrzut watkow: %s ====\n", why);
+    { char sb[640]; w64_sched_snapshot(sb, (int)sizeof(sb)); std::fputs(sb, f); }
+    std::fflush(f);
+    const int fd = fileno(f);
+    const pid_t self = (pid_t)syscall(SYS_gettid);
+    if (DIR* d = opendir("/proc/self/task")) {
+        while (dirent* e = readdir(d)) {
+            const int tid = std::atoi(e->d_name);
+            if (tid <= 0) continue;
+            char path[64], name[32] = "?";
+            std::snprintf(path, sizeof(path), "/proc/self/task/%d/comm", tid);
+            if (FILE* c = std::fopen(path, "r")) { if (std::fgets(name, sizeof(name), c)) name[std::strcspn(name, "\n")] = 0; std::fclose(c); }
+            std::fprintf(f, "-- watek %d (%s)%s\n", tid, name, tid == self ? " (biezacy)" : "");
+            std::fflush(f);
+            g_dump_fd = fd;
+            if (tid == self) w64_dump_sig_handler(0);
+            else { syscall(SYS_tgkill, (int)getpid(), tid, SIGUSR2); usleep(60000); }
+        }
+        closedir(d);
+    }
+    g_dump_fd = -1;
+    std::fclose(f);
+}
 
 // Diagnostyka awarii (Linux): crash_log.txt z adresem bledu, rejestrami, mapa duzych obszarow pamieci i stosem
 // (nazwy func_XXXXXXXX z modulu gry). Adres w pamieci gry = adres bledu - baza rdram (najwiekszy obszar rw w mapie).
@@ -915,6 +963,42 @@ static void w64_install_linux_crash_handler() {
     for (int sg : { SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT }) sigaction(sg, &sa, nullptr);
 }
 #endif
+
+// Watchdog zawieszen (Windows i Linux): co 500 ms sprawdza zywotnosc watku glownego, watku VI i schedulera gry; przy zastoju zapisuje hang_log.txt
+// (stosy watkow + stan schedulera gry), maksymalnie 3 razy na uruchomienie. Wyzwalacze:
+//   1) watek glowny (update_gfx) stoi > 4 s,   2) licznik VI stoi > 4 s,
+//   3) scheduler gry trzyma to samo zadanie RSP/RDP (curRSPTask/curRDPTask != 0, ta sama wartosc) > 8 s, choc VI i watek glowny dzialaja.
+//      Tak wygladalo zawieszenie "nieskonczony ekran ladowania" (zgubiony komunikat konca zadania RSP/RDP; naprawa: patches/N64ModernRuntime_komunikaty.patch,
+//      doc 87) - zadnego z wyzwalaczy 1-2 nie uruchamia. W normalnej grze zadanie RSP/RDP trwa milisekundy.
+// Zmienna srodowiskowa W64_WD_STALL_MS (min 500) zmienia prog wyzwalacza 3 - tylko do testow.
+static void w64_watchdog_thread() {
+    long long sched_stall_ms = 8000;
+    if (const char* e = std::getenv("W64_WD_STALL_MS")) { const long long v = std::atoll(e); if (v >= 500) sched_stall_ms = v; }
+    int dumps = 0;
+    bool armed = true;
+    int last_vi = 0;
+    long long vi_change_ms = 0;
+    unsigned last_busy = 0;
+    long long busy_since_ms = 0;
+    for (;;) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        if (!g_game_started || g_quit_requested) continue;
+        const long long now = (long long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        const int vi = g_vi_ticks.load(std::memory_order_relaxed);
+        if (vi != last_vi || vi_change_ms == 0) { last_vi = vi; vi_change_ms = now; }
+        const unsigned busy = w64_sched_busy_key();   // 0 = scheduler bez zadania RSP/RDP w toku
+        if (busy == 0 || busy != last_busy || busy_since_ms == 0) { last_busy = busy; busy_since_ms = now; }
+        const bool main_stalled = (now - g_hb_main_ms.load(std::memory_order_relaxed)) > 4000;
+        const bool vi_stalled = (now - vi_change_ms) > 4000;
+        const bool sched_stalled = busy != 0 && !main_stalled && !vi_stalled && (now - busy_since_ms) > sched_stall_ms;
+        if (!main_stalled && !vi_stalled && !sched_stalled) { armed = true; continue; }
+        if (armed && dumps < 3) {
+            armed = false;
+            dumps++;
+            w64_dump_all_threads(main_stalled ? "watek glowny stoi > 4 s" : vi_stalled ? "watek VI stoi > 4 s" : "scheduler gry trzyma to samo zadanie RSP/RDP (zgubiony komunikat konca zadania?), VI dziala");
+        }
+    }
+}
 
 // ---------------------------------------------------------------------------
 // main
@@ -1012,9 +1096,7 @@ int main(int argc, char** argv) {
     ultramodern::threads::callbacks_t threads_callbacks{ .get_game_thread_name = get_game_thread_name };
 
     open_pads();
-#ifdef _WIN32
-    std::thread(w64_watchdog_thread).detach();   // przy zawieszeniu zapisuje hang_log.txt (stosy watkow)
-#endif
+    std::thread(w64_watchdog_thread).detach();   // przy zawieszeniu zapisuje hang_log.txt (stosy watkow + stan schedulera)
 
     // w64: domyslna, wyzsza rozdzielczosc wewnetrzna - calkowita wielokrotnosc 240 linii dopasowana do rozmiaru okna
     // (np. 720p = 3x, 1080p = 4x, 1200p = 5x). Zerowa wartosc domyslna (Original) oznaczala 1x, czyli 240 linii.

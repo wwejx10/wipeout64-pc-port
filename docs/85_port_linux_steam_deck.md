@@ -9,7 +9,8 @@ Dotyczy tylko warstwy portu (silnik, launcher, budowa). Kod gry (rekompilacja) j
 - [V] Test na prawdziwym Steam Decku (użytkownik): kreator przeszedł, gra działa.
 - [V] Moduł zbudowany `gcc` z conda-forge (ścieżka bez systemowego kompilatora) ładuje się w silniku (test w kontenerze).
 - [N] Pełny ekran (`SDL_WINDOW_FULLSCREEN_DESKTOP`), mapowanie ogólne padów, „pierwszy ruch zajmuje gracza 1" – dostarczone, brak potwierdzenia użytkownika poza znalezieniem fantomowego kontrolera (niżej).
-- [N] Windows po zmianach tej sesji (pady, launcher) – nie budowano przez autora analizy.
+- [V] Windows buduje i uruchamia użytkownik (v1.2.1, v1.2.2); autor analizy nie buduje na Windows, więc kod wspólny z Linuksem jest tam sprawdzany dopiero przez użytkownika.
+- [V] v1.2.2 (Linux): pakiet zbudowany z czystego drzewa z patchami, potok rekompilacji i budowy modułu przeszedł, wyścigi działają w teście bez grafiki (doc 89 §6). [N] Steam Deck w v1.2.2 nie był sprawdzany; test na Steam Decku w tym punkcie dotyczy v1.2.1.
 
 ## Różnice względem Windows
 - [V] Renderer: tylko Vulkan (okno SDL2, `RT64_SDL_WINDOW_VULKAN`); w launcherze lista rendererów to auto/Vulkan (Direct3D 12 usunięty).

@@ -116,7 +116,7 @@ _draw.append('{ gpr w64b = w64d; ctx->r4 = (gpr)(int32_t)0x80002C80; ctx->r5 = 0
 out += ['[[patches.hook]]', 'func = "func_80052C60"', 'before_vram = 0x80052DD0',
         'text = "%s"' % ' '.join(_draw), '']
 # Autozapis po wyscigu: potwierdzenie w menu wyniku (func_8006CDB0, tuz po kliknieciu A/Start przy 0x8006DA94; kursor w *($s3):
-# 0 = REPLAY CHALLENGE, 1 = NEXT CHALLENGE, 2 = GO TO MENU). Zapis tylko dla 1 i 2 (w64_race_exit w libultra_stubs.cpp).
+# 0 = REPLAY CHALLENGE, 1 = GO TO MENU, 2 = NEXT CHALLENGE - srodkowa linia; doc 87 par. 2.5). Zapis tylko dla 1 i 2 (w64_race_exit w libultra_stubs.cpp).
 out += ['[[patches.hook]]', 'func = "func_8006CDB0"', 'before_vram = 0x8006DA94',
         'text = "{ void (*w64_sv2[])(uint8_t*, recomp_context*) = {func_8005A3F4, func_800783D0, func_80086A00, func_8007A380, func_8005A258, func_80059BDC, func_80059990, func_800599BC, func_80059BF0, osContStartReadData_recomp, osRecvMesg_recomp, osContGetReadData_recomp}; w64_race_exit(rdram, ctx, w64_sv2, (int)MEM_H(0, ctx->r19)); }"', '']
 # Autozapis przy wyjsciu z wyscigu przez menu pauzy (func_8006E1B0): pozycja 2 (ABORT RACE) i 3 (QUIT LEAGUE / RETURN TO MENU).
@@ -211,11 +211,11 @@ out += ['[[patches.hook]]', 'func = "func_80028AE4"', 'before_vram = 0x80029198'
 out += ['[[patches.hook]]', 'func = "func_80028AE4"', 'before_vram = 0x800291BC', 'text = "{ MEM_W(0, (gpr)(int32_t)0x807FF304) += 1; }"', '']
 out += ['[[patches.hook]]', 'func = "func_80028AE4"', 'before_vram = 0x800292A8', 'text = "{ int32_t w64d = (int32_t)MEM_W(0x18, ctx->r29); int32_t w64b = w64d < 0 ? 0 : (w64d >> 12); if (w64b > 15) w64b = 15; MEM_W(0, (gpr)(int32_t)0x807FF308) += 1; MEM_W(0, (gpr)(int32_t)(0x807FF350 + 4 * w64b)) += 1; }"', '']
 # Daleka sceneria (docs/84 par. 13dn): lista obiektow sekcji (func_8001A560, budowana raz w RaceInit) przyjmuje obiekt, gdy odleglosc < promien sekcji (s16, max 32767 = ok. 16 sekcji).
-# Tylko 1 gracz (pula macierzy 204 i limit listy 128): promien razy 2 w 7 miejscach (pola: r3 = v1 po lh 0x92/0x94; sfery: r9 = t1 po sra).
+# Tylko 1 gracz (pula macierzy 204 i limit listy 128): promien razy w64_cheat(101)/100 w 7 miejscach (pola: r3 = v1 po lh 0x92/0x94; sfery: r9 = t1 po sra). w64_cheat(101) = opcja launchera 'Zasieg terenu i obiektow' (far_scenery, 100..300 %, domyslnie 200; 100 = bez zmiany).
 _FAR_COND = 'MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1'
 for _pc, _reg in ((0x8001A71C, 3), (0x8001A734, 3), (0x8001A7F0, 9), (0x8001A888, 3), (0x8001A944, 9), (0x8001A9DC, 3), (0x8001AA98, 9)):
     out += ['[[patches.hook]]', 'func = "func_8001A560"', 'before_vram = 0x%08X' % _pc,
-            'text = "if (%s) ctx->r%d = (gpr)(int32_t)((int32_t)ctx->r%d * 2);"' % (_FAR_COND, _reg, _reg), '']
+            'text = "if (%s) ctx->r%d = (gpr)(int32_t)((int64_t)(int32_t)ctx->r%d * w64_cheat(101) / 100);"' % (_FAR_COND, _reg, _reg), '']
 # Zabezpieczenie: lista sekcji ma limit 128 wpisow (func_8001A560 0x8001AADC; przekroczenie = blad gry) - przy pelnej liscie pomijamy dodawanie kolejnych obiektow zamiast wywolywac blad.
 out += ['[[patches.hook]]', 'func = "func_8001A560"', 'before_vram = 0x8001AAD4', 'text = "if ((int16_t)ctx->r21 >= 0x80) goto L_8001AB10;"', '']
 # Zabezpieczenie zasiegu rysowania (docs/77): func_8004D470 (BuildRspTask: a0 = ramka, a3 = koniec DL) - max uzycia bufora DL ramki (od +0x4D0, limit 0x43D8 B) pod 0x807FF1F4, licznik przekroczen pod 0x807FF1F8.

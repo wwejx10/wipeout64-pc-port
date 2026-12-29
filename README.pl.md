@@ -5,9 +5,10 @@ Port **Wipeout 64 (USA, Rev 00)** na PC zbudowany na [N64Recomp](https://github.
 ## Funkcje
 - Klawiatura, pad (wibracje), do 4 graczy, mapowanie przycisków w launcherze.
 - Renderer RT64 (Vulkan / Direct3D 12 na Windows, Vulkan na Linuksie), zapis Controller Pak (`wipeout64_pak.bin`).
+- Opcje obrazu w launcherze: rozdzielczość okna, 30/60 FPS, dystans rysowania toru i zasięg terenu (jak daleko rysowany jest teren i obiekty tła wokół toru, 1 gracz).
 - Launcher (PL / EN / UK): ustawienia obrazu, dźwięku i sterowania oraz kreator rekompilujący grę z Twojego ROM-u.
 - Kamera wsteczna (dodatek portu): przytrzymaj C-prawo (klawisz `L` / R1 na padzie), dla 1–4 graczy.
-- Zakładka kodów: nieskończona energia/czas/bronie, pula losowych broni z wagami, wolna kamera, zasięg rysowania statków, liczba okrążeń (1–5), Phantom Pain (SI jeździ Piranhą II) i inne.
+- Zakładka kodów: nieskończona energia/czas/bronie, pula losowych broni z wagami, wolna kamera, zasięg rysowania statków, odblokowanie wszystkich challenge (bez medali), liczba okrążeń (1–5), Phantom Pain (SI jeździ Piranhą II) i inne.
 
 ## Budowa na Windows (skrót)
 1. Sklonuj to repozytorium oraz obok, w `port/`, `Zelda64Recomp` wraz z podmodułami (dostarcza `lib/rt64` i `lib/N64ModernRuntime`).
@@ -17,8 +18,8 @@ Port **Wipeout 64 (USA, Rev 00)** na PC zbudowany na [N64Recomp](https://github.
 5. Uruchom `Wipeout64Launcher.exe`.
 
 ## Do pobrania i platformy
-- **Windows 10/11 (x64):** `Wipeout64-PC-Port-v1.2.1-win64.zip` – rozpakuj, uruchom `Wipeout64Launcher.exe`, wskaż swój ROM.
-- **Linux / Steam Deck (x64):** `Wipeout64-PC-Port-v1.2.1-linux-x64.zip` – rozpakuj, uruchom `./launcher` (lub `./Wipeout64Launcher`), wskaż swój ROM. Wymagana jest nowa dystrybucja (glibc 2.38+, np. SteamOS 3.5+, Ubuntu 24.04+). Przy pierwszym starcie launcher rekompiluje grę z Twojego ROM-u i buduje moduł gry (używa systemowego `gcc`/`clang` + `cmake` + `ninja`, a gdy ich brak, pobiera przenośny zestaw narzędzi z conda-forge – jednorazowo potrzebny internet, kilkaset MB, potem jest usuwany). Przetestowane na Steam Decku.
+- **Windows 10/11 (x64):** `Wipeout64-PC-Port-v1.2.2-win64.zip` – rozpakuj, uruchom `Wipeout64Launcher.exe`, wskaż swój ROM.
+- **Linux / Steam Deck (x64):** `Wipeout64-PC-Port-v1.2.2-linux-x64.zip` – rozpakuj, uruchom `./launcher` (lub `./Wipeout64Launcher`), wskaż swój ROM. Wymagana jest nowa dystrybucja (glibc 2.38+, np. SteamOS 3.5+, Ubuntu 24.04+). Przy pierwszym starcie launcher rekompiluje grę z Twojego ROM-u i buduje moduł gry (używa systemowego `gcc`/`clang` + `cmake` + `ninja`, a gdy ich brak, pobiera przenośny zestaw narzędzi z conda-forge – jednorazowo potrzebny internet, kilkaset MB, potem jest usuwany). Przetestowane na Steam Decku do wersji v1.2.1; wersję v1.2.2 sprawdzono na Linuksie bez GPU (pełny setup i wyścigi), jeszcze nie na Steam Decku.
 
 Żadna paczka nie zawiera ROM-u ani kodu gry; oba powstają na Twoim komputerze z własnego zrzutu.
 
@@ -36,7 +37,7 @@ cd build && ./Wipeout64Launcher
 Launcher uruchomi potem kreator (rekompilacja + budowa modułu gry) z Twojego ROM-u. Ręcznie: `bash recomp.sh` w katalogu głównym, `bash build_module_linux.sh` w `port/Wipeout64Recomp`, potem `./Wipeout64Recompiled /sciezka/do/baserom.z64`. Pady: działa każdy kontroler SDL2; na Steam Decku zostaw włączone Steam Input i usuń „fantomowe" kontrolery (np. nieużywany wpis „Xbox 360") w ustawieniach kontrolera.
 
 ## Pliki obok exe
-`w64_config.ini` (ustawienia), `w64_launcher.ini` (stan launchera i kody), `wipeout64_pak.bin` (zapis), a po awarii lub zawieszeniu `crash_log.txt` / `hang_log.txt`.
+`w64_config.ini` (ustawienia), `w64_launcher.ini` (stan launchera i kody), `wipeout64_pak.bin` (zapis), a po awarii lub zawieszeniu `crash_log.txt` / `hang_log.txt` (klawisz F12 zapisuje ręcznie zrzut wątków i stanu schedulera gry do `hang_log.txt`; plik powstaje też samoczynnie, gdy gra przestaje odpowiadać).
 
 ## Licencja
 MIT dla kodu w tym repozytorium (patrz [LICENSE](LICENSE), [THIRD_PARTY.md](THIRD_PARTY.md)). Dokumentacja badawcza: [docs/](docs/00_START.md).

@@ -144,6 +144,8 @@ static const I18n kI18n[] = {
     {"Rozdzielczość okna", "Window resolution", "Роздільна здатність вікна"},
     {"Pełny ekran", "Fullscreen", "Повний екран"},
     {"Dystans rysowania toru", "Track draw distance", "Дальність малювання траси"},
+    {"Zasięg terenu i obiektów wokół toru", "Terrain and objects range around the track", "Дальність місцевості та об'єктів навколо траси"},
+    {"Jak daleko od toru gra rysuje scenerię: budynki, skały, drzewa i inne obiekty tła. 100% = jak w oryginale (ok. 16 sekcji toru), 200% = domyślnie. Działa tylko w grze dla 1 gracza, po uruchomieniu gry z launchera. Więcej = więcej obiektów i niższa wydajność. Przy 250-300% na gęstych torach (3, 5, 6) lista obiektów może się przepełnić i pojedyncze najdalsze obiekty zostaną pominięte.", "How far from the track the game draws scenery: buildings, rocks, trees and other background objects. 100% = as in the original (about 16 track sections), 200% = default. Works in 1-player games only, after starting the game from the launcher. More = more objects and lower performance. At 250-300% on dense tracks (3, 5, 6) the object list can overflow and a few of the farthest objects are skipped.", "Як далеко від траси гра малює оточення: будівлі, скелі, дерева та інші об'єкти фону. 100% = як в оригіналі (близько 16 секцій траси), 200% = за замовчуванням. Працює лише в грі для 1 гравця, після запуску гри з лаунчера. Більше = більше об'єктів і нижча продуктивність. При 250-300% на щільних трасах (3, 5, 6) список об'єктів може переповнитися, і окремі найдальші об'єкти буде пропущено."},
     {"Wybierz ROM Wipeout 64", "Select the Wipeout 64 ROM", "Виберіть ROM Wipeout 64"},
     {"Plik ROM (Wipeout 64 USA Rev 0)", "ROM file (Wipeout 64 USA Rev 0)", "Файл ROM (Wipeout 64 USA Rev 0)"},
     {"Zmień...", "Change...", "Змінити..."},
@@ -195,8 +197,8 @@ static const I18n kI18n[] = {
     {"Klawisze wyboru broni", "Weapon select keys", "Клавіші вибору зброї"},
     {"Przypisz klawisze i przyciski pada do poszczególnych broni dla każdego gracza.", "Assign keys and gamepad buttons to individual weapons for each player.", "Призначте клавіші та кнопки геймпада окремим видам зброї для кожного гравця."},
     {"Czas na dojazd do checkpointu nigdy się nie kończy.", "The checkpoint timer never runs out.", "Час до наступного чекпойнта ніколи не закінчується."},
-    {"Odblokuj Super-Combo Challenge", "Unlock Super-Combo Challenge", "Розблокувати Super-Combo Challenge"},
-    {"Odblokowuje tryb Super-Combo Challenge bez zaliczania wszystkich wyzwań.", "Unlocks the Super-Combo Challenge mode without completing all challenges.", "Відкриває режим Super-Combo Challenge без проходження всіх випробувань."},
+    {"Odblokuj wszystkie challenge", "Unlock all challenges", "Розблокувати всі challenge"},
+    {"Odblokowuje wszystkie wyzwania (Race, Time Trial, Weapon i Super-Combo, razem ze złotymi) bez zaliczania poprzednich. Nie daje medali i nie zmienia zapisu. Po wyłączeniu stan wraca do wynikającego z medali.", "Unlocks all challenges (Race, Time Trial, Weapon and Super-Combo, including the gold ones) without completing the previous ones. Gives no medals and does not change the save. After turning it off the state returns to what your medals give.", "Відкриває всі випробування (Race, Time Trial, Weapon і Super-Combo, разом із золотими) без проходження попередніх. Не дає медалей і не змінює збереження. Після вимкнення стан повертається до того, що дають медалі."},
     {"Heaven or Hell", "Heaven or Hell", "Heaven or Hell"},
     {"Każde otrzymane obrażenie niszczy statek: Twój i przeciwników. Jedno trafienie albo muśnięcie ściany i po wszystkim.", "Any damage destroys the ship, yours and your opponents'. One hit or a scrape against a wall and it's over.", "Будь-яка отримана шкода знищує корабель, твій і суперників. Одне влучання чи дотик до стіни, і все."},
     {"Nieskończony autopilot", "Infinite autopilot", "Нескінченний автопілот"},
@@ -945,6 +947,7 @@ static void tab_video() {
     ImGui::Checkbox(T("Pełny ekran"), &g_cfg.fullscreen); Tip("Uruchamia grę na pełnym ekranie. W grze Alt+Enter lub F11 przełącza tryb.");
     
     ImGui::SetNextItemWidth(250); ImGui::SliderInt(T("Dystans rysowania toru"), &g_cfg.draw_sections, 10, 35); Tip("Ile sekcji toru jest rysowanych naraz. Więcej = dalszy widok, ale niższa wydajność.");
+    ImGui::SetNextItemWidth(250); ImGui::SliderInt(T("Zasięg terenu i obiektów wokół toru"), &g_cfg.far_scenery, 100, 300, "%d%%"); Tip("Jak daleko od toru gra rysuje scenerię: budynki, skały, drzewa i inne obiekty tła. 100% = jak w oryginale (ok. 16 sekcji toru), 200% = domyślnie. Działa tylko w grze dla 1 gracza, po uruchomieniu gry z launchera. Więcej = więcej obiektów i niższa wydajność. Przy 250-300% na gęstych torach (3, 5, 6) lista obiektów może się przepełnić i pojedyncze najdalsze obiekty zostaną pominięte.");
     ImGui::SetNextItemWidth(250); ImGui::SliderInt(T("Zasięg rysowania statków"), &g_sd, 100, 300, "%d%%"); Tip("Statki SI pojawiają się dopiero w pewnej odległości od kamery. Ta opcja zwiększa ten zasięg (100% = jak w grze), więc statki widać z większej odległości. Domyślnie 250%.");
 }
 static std::string pick_rom() {
@@ -1052,7 +1055,7 @@ static const Cheat kCheats[kNC] = {
     {"damage", "Podwójne obrażenia", "Bronie zadają dwukrotnie większe obrażenia (Cyclone)."},
     {"ships", "Odblokuj Piranha II", "Odblokowuje zespół Piranha II (statek bonusowy), bez zaliczania wyzwań."},
     {"velocitar", "Odblokuj tor Velocitar", "Odblokowuje tor Velocitar."},
-    {"supercombo", "Odblokuj Super-Combo Challenge", "Odblokowuje tryb Super-Combo Challenge bez zaliczania wszystkich wyzwań."},
+    {"challenges", "Odblokuj wszystkie challenge", "Odblokowuje wszystkie wyzwania (Race, Time Trial, Weapon i Super-Combo, razem ze złotymi) bez zaliczania poprzednich. Nie daje medali i nie zmienia zapisu. Po wyłączeniu stan wraca do wynikającego z medali."},
     {"night", "Tryb nocny", "Wyłącza niebo (skybox) w grze."},
     {"ai_freeze", "SI: bez ruchu", "Przeciwnicy sterowani przez SI stoją w miejscu."},
     {"ai_noweapons", "SI: bez broni", "Przeciwnicy sterowani przez SI nie strzelają, ale jeżdżą."},

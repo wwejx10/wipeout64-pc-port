@@ -7,9 +7,10 @@ Polish version: [README.pl.md](README.pl.md). Research notes: [docs/](docs/00_ST
 ## Features
 - Keyboard, gamepad (rumble) and up to 4 players, remappable in the launcher.
 - RT64 renderer (Vulkan / Direct3D 12 on Windows, Vulkan on Linux), Controller Pak save file (`wipeout64_pak.bin`).
+- Graphics options in the launcher: window resolution, 30/60 FPS, track draw distance and scenery range (how far terrain and background objects are drawn around the track, 1 player).
 - Launcher (Polish / English / Ukrainian) with graphics, audio and controls settings and an in-launcher setup that recompiles the game from your ROM.
 - Rear-view camera (port addition): hold C-right (keyboard `L` / pad R1), 1–4 players.
-- Optional cheats tab: infinite energy/time/weapons, weapon pool with weights, free camera, ship draw range, lap count (1–5), Phantom Pain (AI drives Piranha II) and more.
+- Optional cheats tab: infinite energy/time/weapons, weapon pool with weights, free camera, ship draw range, unlock all challenges (no medals), lap count (1–5), Phantom Pain (AI drives Piranha II) and more.
 
 ## Building on Windows (overview)
 1. Clone this repository and, next to it under `port/`, `Zelda64Recomp` with its submodules (it provides `lib/rt64` and `lib/N64ModernRuntime`).
@@ -19,8 +20,8 @@ Polish version: [README.pl.md](README.pl.md). Research notes: [docs/](docs/00_ST
 5. Run `Wipeout64Launcher.exe`.
 
 ## Downloads and platforms
-- **Windows 10/11 (x64):** `Wipeout64-PC-Port-v1.2.1-win64.zip` – unpack, run `Wipeout64Launcher.exe`, pick your ROM.
-- **Linux / Steam Deck (x64):** `Wipeout64-PC-Port-v1.2.1-linux-x64.zip` – unpack, run `./launcher` (or `./Wipeout64Launcher`), pick your ROM. Needs a recent distribution (glibc 2.38+, e.g. SteamOS 3.5+, Ubuntu 24.04+). On first start the launcher recompiles the game from your ROM and builds the game module (it uses the system `gcc`/`clang` + `cmake` + `ninja`, or downloads a portable conda-forge toolchain when they are missing – internet needed once, several hundred MB, removed afterwards). Tested on a Steam Deck.
+- **Windows 10/11 (x64):** `Wipeout64-PC-Port-v1.2.2-win64.zip` – unpack, run `Wipeout64Launcher.exe`, pick your ROM.
+- **Linux / Steam Deck (x64):** `Wipeout64-PC-Port-v1.2.2-linux-x64.zip` – unpack, run `./launcher` (or `./Wipeout64Launcher`), pick your ROM. Needs a recent distribution (glibc 2.38+, e.g. SteamOS 3.5+, Ubuntu 24.04+). On first start the launcher recompiles the game from your ROM and builds the game module (it uses the system `gcc`/`clang` + `cmake` + `ninja`, or downloads a portable conda-forge toolchain when they are missing – internet needed once, several hundred MB, removed afterwards). Tested on a Steam Deck up to v1.2.1; v1.2.2 was checked on Linux without a GPU (full setup and races), not yet on a Steam Deck.
 
 Neither package contains the ROM or any game code; both are generated on your machine from your own dump.
 
@@ -38,7 +39,7 @@ cd build && ./Wipeout64Launcher
 The launcher then runs the setup (recompilation + game module build) from your ROM. Manual alternative: `bash recomp.sh` in the repository root, `bash build_module_linux.sh` in `port/Wipeout64Recomp`, then `./Wipeout64Recompiled /path/to/baserom.z64`. Controllers: any SDL2 game controller works; on Steam Deck keep Steam Input enabled and remove phantom controllers (e.g. an unused "Xbox 360" entry) in the controller settings.
 
 ## Files created next to the executable
-`w64_config.ini` (settings), `w64_launcher.ini` (launcher state and cheats), `wipeout64_pak.bin` (save), plus `crash_log.txt` / `hang_log.txt` only after a crash or hang.
+`w64_config.ini` (settings), `w64_launcher.ini` (launcher state and cheats), `wipeout64_pak.bin` (save), plus `crash_log.txt` / `hang_log.txt` only after a crash or hang (F12 writes a thread and game-scheduler dump to `hang_log.txt` by hand; it is also written automatically when the game stops responding).
 
 ## License
 MIT for the code in this repository (see [LICENSE](LICENSE) and [THIRD_PARTY.md](THIRD_PARTY.md)).

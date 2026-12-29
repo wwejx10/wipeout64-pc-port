@@ -6,6 +6,7 @@ cd /d "%~dp0"
 where git >nul 2>nul || (echo Nie znaleziono git. & exit /b 1)
 call :apply rt64 rt64.patch || exit /b 1
 call :apply N64ModernRuntime N64ModernRuntime.patch || exit /b 1
+call :apply N64ModernRuntime N64ModernRuntime_komunikaty.patch || exit /b 1
 echo GOTOWE: poprawki RT64 i N64ModernRuntime nalozone.
 exit /b 0
 :apply

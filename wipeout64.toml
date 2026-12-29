@@ -695,37 +695,37 @@ text = "{ int32_t w64d = (int32_t)MEM_W(0x18, ctx->r29); int32_t w64b = w64d < 0
 [[patches.hook]]
 func = "func_8001A560"
 before_vram = 0x8001A71C
-text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r3 = (gpr)(int32_t)((int32_t)ctx->r3 * 2);"
+text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r3 = (gpr)(int32_t)((int64_t)(int32_t)ctx->r3 * w64_cheat(101) / 100);"
 
 [[patches.hook]]
 func = "func_8001A560"
 before_vram = 0x8001A734
-text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r3 = (gpr)(int32_t)((int32_t)ctx->r3 * 2);"
+text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r3 = (gpr)(int32_t)((int64_t)(int32_t)ctx->r3 * w64_cheat(101) / 100);"
 
 [[patches.hook]]
 func = "func_8001A560"
 before_vram = 0x8001A7F0
-text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r9 = (gpr)(int32_t)((int32_t)ctx->r9 * 2);"
+text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r9 = (gpr)(int32_t)((int64_t)(int32_t)ctx->r9 * w64_cheat(101) / 100);"
 
 [[patches.hook]]
 func = "func_8001A560"
 before_vram = 0x8001A888
-text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r3 = (gpr)(int32_t)((int32_t)ctx->r3 * 2);"
+text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r3 = (gpr)(int32_t)((int64_t)(int32_t)ctx->r3 * w64_cheat(101) / 100);"
 
 [[patches.hook]]
 func = "func_8001A560"
 before_vram = 0x8001A944
-text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r9 = (gpr)(int32_t)((int32_t)ctx->r9 * 2);"
+text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r9 = (gpr)(int32_t)((int64_t)(int32_t)ctx->r9 * w64_cheat(101) / 100);"
 
 [[patches.hook]]
 func = "func_8001A560"
 before_vram = 0x8001A9DC
-text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r3 = (gpr)(int32_t)((int32_t)ctx->r3 * 2);"
+text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r3 = (gpr)(int32_t)((int64_t)(int32_t)ctx->r3 * w64_cheat(101) / 100);"
 
 [[patches.hook]]
 func = "func_8001A560"
 before_vram = 0x8001AA98
-text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r9 = (gpr)(int32_t)((int32_t)ctx->r9 * 2);"
+text = "if (MEM_BU(0, (gpr)(int32_t)0x800C5B30) == 1) ctx->r9 = (gpr)(int32_t)((int64_t)(int32_t)ctx->r9 * w64_cheat(101) / 100);"
 
 [[patches.hook]]
 func = "func_8001A560"

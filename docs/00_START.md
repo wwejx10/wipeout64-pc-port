@@ -135,6 +135,10 @@ Numeracja plików jest stała (odwołania „doc NN" w tekście i kodzie), a pon
 | 83 | [83_funkcje_sdk_audio_pak_bez_opisu.md](83_funkcje_sdk_audio_pak_bez_opisu.md) | 170 funkcji SDK/printf/Controller Pak/audio bez opisu: rozpoznania i klastry |
 | 84 | [84_grafika_tor_BuildTrackDL.md](84_grafika_tor_BuildTrackDL.md) | grafika toru: `BuildTrackDL` – wierzchołki, grupy-czworokąty, UV, kolory, G_VTX/G_TRI2 |
 | 85 | [85_port_linux_steam_deck.md](85_port_linux_steam_deck.md) | port na Linuksa i Steam Decka: stan, różnice względem Windows, pady, błąd `fix_generated` w launcherze |
+| 86 | [86_zawieszenie_po_wyzwaniu.md](86_zawieszenie_po_wyzwaniu.md) | streszczenie zawieszenia na ekranie ładowania po wyjściu z wyzwania: **przyczyna ustalona 29.12.2026**, wykluczone tropy, model komunikatów (szczegóły i dowody w 87) |
+| 87 | [87_autoload_awarie_i_zawieszenia.md](87_autoload_awarie_i_zawieszenia.md) | autoload/autosave: awarie i ryzyka zapisu (9 wariantów pliku, awaria przy złych danych, zapis nieatomowy); **mechanizm zawieszenia na ekranie ładowania** (utrata komunikatu zakończenia zadania RSP po przerwie wątku gry), test poprawki, propozycje (A wdrożona w v1.2.2: `patches/N64ModernRuntime_komunikaty.patch`) |
+| 88 | [88_challenge_odblokowania.md](88_challenge_odblokowania.md) | challenge: struktury (4 zestawy × 7, medal +0x28, flagi pozycji +0x25/+0x39), reguły odblokowania z kodu gry, kod „Odblokuj wszystkie challenge” bez medali (test w chmurze) |
+| 89 | [89_watchdog_f12_zapis_karty.md](89_watchdog_f12_zapis_karty.md) | v1.2.2: watchdog zawieszeń także na Linuksie, wyzwalacz „scheduler trzyma zadanie RSP/RDP > 8 s”, stan schedulera w `hang_log.txt`, limit 512 KB, zapis karty pamięci w tle (118 zapisów → 2), porządki; testy i ograniczenia |
 
 ## Dane maszynowe i narzędzia
 | plik | zawartość |

@@ -44,3 +44,6 @@ Eksperymenty (skalowanie promieni obiektów `+0x92/+0x94` hakiem w `func_8001A56
 
 ## Aktualizacja 2026-12-27 [I]
 Prawdopodobna przyczyna artefaktów przy ds > 35 (i granicy 22 sekcji w oryginale) to przepełnienie `s16` współrzędnych wierzchołków toru – szczegóły i pomiar na danych ROM: doc 84 §13di. Eksperymenty z promieniami obiektów i `D_80089FC0` były więc w złym miejscu.
+
+## Aktualizacja 2026-12-29 [V]
+Daleka sceneria (promień list obiektów ×2, tylko 1P, doc 84 §13do–13ds) jest od teraz **regulowana w launcherze**: zakładka Obraz, „Zasięg terenu i obiektów wokół toru" 100–300% (domyślnie 200%), szczegóły i ograniczenia w doc 84 §13dt.

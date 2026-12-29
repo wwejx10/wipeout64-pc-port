@@ -13,4 +13,5 @@ apply() {
 }
 apply rt64 rt64.patch
 apply N64ModernRuntime N64ModernRuntime.patch
+apply N64ModernRuntime N64ModernRuntime_komunikaty.patch
 echo "GOTOWE: poprawki RT64 i N64ModernRuntime nalozone."

@@ -110,7 +110,7 @@ Detektor `PadUpdateAndCheats` (`func_80027648`, maski Z+L+R, `0x2030` itd.) prze
 
 ## 11. Nowe kody (id 12-15) i poprawki
 - **Nieskończony czas (id 3)**: hook `func_800339C0 @0x80033C1C`: `if (cheat(3) && (int)r5 < 2398) r5 = 2398` (timer checkpointu nigdy nie schodzi; GameShark używa 0x960=2400).
-- **Super-Combo (id 12)**: bajt `0x8009351D` (wpis 17 tablicy menu 0x800930A4, +0x39 = zablokowany) = 0, zapisywany w `w64_apply_cheats`.
+- **Challenge (id 12, klucz `challenges`; wcześniej „Super-Combo”, zmiana 29.12.2026)**: `w64_unlock_challenges` odblokowuje wszystkie challenge w 4 zestawach i typ Super Combo (bajt `0x8009351D`) bez medali, po wyłączeniu przywraca stan z medali – doc 88.
 - **Heaven or Hell (id 13)**: hook `func_80042764 @0x80042C6C`: gdy delta (r4) > 0, nowa wartość obrażeń (r2) = 0x00FFFFFF => każdy statek (gracz i SI) ginie przy dowolnym trafieniu. Cheat energii nadal wygrywa u P1.
 - **Autopilot (id 14)**: hook `func_8003ED14 @0x8003EF30`: jeśli właściciel encji (bajt +0x41 w r22) to statek gracza (globale 0x800A5E2C, 0x800A9F8C/90/94), licznik życia (r3) = r2 (bez dekrementacji).
 - **Tempo gry (id 15, %)**: `w64_set_frame_wait` dzieli czas ramki wyścigu (0.0165 s) przez mnożnik 25-300%; w menu zawsze normalnie.
@@ -137,7 +137,7 @@ Detektor `PadUpdateAndCheats` (`func_80027648`, maski Z+L+R, `0x2030` itd.) prze
 - Jeśli statki się dziwnie zachowują: sprawdzić znak normalnej (zmienić `-nx` na `+nx` itd.) i skalę siły.
 
 ## 14. Autoload wyłączony, a rekordy są w grze - dlaczego
-- `w64_autoload` (hook w funkcjach stanu ekranu tytułowego 0x8005960C/0x8005BFE8/…) to **skrót**: czyta `wipeout64_pak.bin` bezpośrednio i woła `func_80059F44/59D38/59D64/5A0F8`. Gra ma też **własną, natywną ścieżkę** wczytania z Controller Paka przez emulowane SI: maszyna stanów pak-a `func_8005B2D4` (wołana co klatkę) → `func_8005A45C` (czeka na pak, limity czasu) → `func_8005A314(1,1,1,1)` (wczytanie wszystkich sekcji), walidacja `func_8005AC14` ("…DAMAGED."), ręczne wczytanie z menu: `func_80057528` → `func_8005A314`.
+- `w64_autoload` (hook w funkcjach stanu ekranu tytułowego 0x8005960C/0x8005BFE8/…) to **skrót**: czyta `wipeout64_pak.bin` bezpośrednio i woła `func_80059F44/59D38/59D64/5A0F8`. Gra ma też **własną, natywną ścieżkę** wczytania z Controller Paka przez emulowane SI: maszyna stanów pak-a `func_8005B2D4` (wołana co klatkę) → `func_8005A45C` (czeka na pak, limity czasu) → `func_8005A314(1,1,1,0)` (rozruch wczytuje 3 z 4 sekcji; czwarty argument 0, `func_8005A0F8` nie jest stosowana), `func_8005AC14` tylko rysuje komunikaty ("…DAMAGED."), nie waliduje danych; ręczne wczytanie z menu: `func_80057528` (adres 0x80057FD8) → `func_8005A314(1,1,1,1)` (wszystkie sekcje). Korekta z 29.12.2026, dowody w doc 87 §2.2: natywna ścieżka stosuje dane bez sumy kontrolnej i bez sprawdzenia zakresów.
 - Wyłączenie autoload (`autoload_off.txt`) blokuje tylko skrót; natywne wczytanie nadal czyta pak (stąd rekordy). Skrót powstał, bo transfery SI desynchronizowały odczyt pada (patrz komentarz w `w64_autoload`).
 - Zapis: plik `wipeout64_pak.bin` zmienia się też przy wyłączonym autoload (zapis natywny gry przez SI), natomiast nasz skrót `w64_race_exit`/`w64_autosave` wymaga `w64_load_result` 1 lub 2, ustawianego tylko przez `w64_autoload`.
 - Wniosek: opcje launchera sterują tylko "szybką" ścieżką; z obiema wyłączonymi działa oryginalna obsługa karty pamięci gry.
@@ -193,7 +193,7 @@ Detektor `PadUpdateAndCheats` (`func_80027648`, maski Z+L+R, `0x2030` itd.) prze
 
 ## 23. Zakładka Kody: grupy i nazwy; pliki tworzone obok exe
 
-Grupy w launcherze: **Odblokowania** (Odblokuj Piranha II / tor Velocitar / Super-Combo Challenge), **Bronie** (Nieskończone bronie, Podwójne obrażenia, Pula losowych broni, Wybór broni klawiszami), **Statek i wyścig** (Nieskończona energia, czas, autopilot, Heaven or Hell, Floor Hugger, mnożnik prędkości), **Przeciwnicy (SI)** (SI: bez ruchu, SI: bez broni), **Świat i kamera** (Tryb nocny, Wolna kamera, Tempo gry). Zasięg rysowania statków jest w zakładce Obraz.
+Grupy w launcherze: **Odblokowania** (Odblokuj Piranha II / tor Velocitar / wszystkie challenge), **Bronie** (Nieskończone bronie, Podwójne obrażenia, Pula losowych broni, Wybór broni klawiszami), **Statek i wyścig** (Nieskończona energia, czas, autopilot, Heaven or Hell, Floor Hugger, mnożnik prędkości), **Przeciwnicy (SI)** (SI: bez ruchu, SI: bez broni), **Świat i kamera** (Tryb nocny, Wolna kamera, Tempo gry). Zasięg rysowania statków jest w zakładce Obraz.
 
 Pliki tworzone/używane obok exe: `w64_config.ini` (ustawienia launchera), flagi `fps30.txt`, `vulkan.txt`, `d3d12.txt`, `draw_sections.txt`, `autosave_off.txt`, `autoload_off.txt` (tworzone/usuwane przez launcher wg ustawień), `cheats.txt` (kody dla gry, usuwany/zapisywany przez launcher), `launcher_pool.txt` (pula broni), `launcher_weapons.txt` + `sel_wep.txt` (wybór broni klawiszami), `free_cam.txt` (klawisze wolnej kamery), `launcher_codes.txt` (odkrycie zakładki Kody), `launcher_lang.txt` (język), `wipeout64_pak.bin` (zapis gry/Controller Pak), diagnostyka: `crash_log.txt`, `hang_log.txt`, `cheats_log.txt` (`libultra_stubs.cpp`), oraz ręczny `dump_textures.txt` (włącza zrzut tekstur do `texture_dump/`).
 
@@ -210,7 +210,7 @@ Wcześniej launcher i gra tworzyły kilkanaście plików txt. Teraz zostają:
 | `w64_config.ini` | po „Zapisz” w launcherze | sterowanie, obraz, dźwięk, zapis (czytane przez silnik) |
 | `w64_launcher.ini` | po zapisaniu ustawień/kodów, język | sekcje: `[launcher]` (lang, codes), `[cheats]` (czytana przez grę co ~1 s), `[pool]`, `[weapons]`, `[sel_wep]` (tylko gdy „Wybór broni klawiszami” włączony), `[freecam]` |
 | `wipeout64_pak.bin` | zapis gry (Controller Pak) | dane zapisu |
-| `crash_log.txt`, `hang_log.txt` | tylko przy awarii / zawieszeniu | diagnostyka (stosy z nazwami funkcji) |
+| `crash_log.txt`, `hang_log.txt` (+ `hang_log.old.txt`) | tylko przy awarii / zawieszeniu | diagnostyka (stosy z nazwami funkcji; w `hang_log.txt` także stan schedulera gry; ręcznie F12; po przekroczeniu 512 KB stary plik trafia do `hang_log.old.txt`; doc 89) |
 | `dump_textures.txt` | tylko ręcznie (flaga deweloperska) | włącza zrzut tekstur do `texture_dump/` |
 
 Usunięte: `fps30.txt`, `res_2x.txt`, `res_original.txt`, `vulkan.txt`, `d3d12.txt`, `draw_sections.txt`, `autosave_off.txt`, `autoload_off.txt` (nieużywane duplikaty `w64_config.ini`), `launcher_ultimate.txt`, `cheats_log.txt`, `launcher_lang.txt`, `launcher_codes.txt`, `launcher_pool.txt`, `launcher_weapons.txt`, `sel_wep.txt`, `free_cam.txt`, `cheats.txt`. Przy pierwszym uruchomieniu nowego launchera `legacy_migrate()` przenosi treść starych plików do `w64_launcher.ini` i kasuje stare pliki.
@@ -254,3 +254,6 @@ Uwagi: kod 1 przy włączeniu od razu wywołuje `func_80043A08` (losowanie broni
 
 ## Korekta 2026-12-27: `options+0xF` = numer toru, nie okrążenia
 Bajt `frontendOptions+0xF` to najmłodszy bajt słowa `g_trackIndex` (`+0xC`, big-endian), czyli numer toru. Dawny hak liczby okrążeń nadpisywał go (r3), co przesuwało start na Velocitar (tablica `0x8008AE48[tor]`) – patrz doc 84 §13dl. Teraz hak ustawia tylko `D_80091DE0[klasa]`. Zdania w tym doc, że `+0xF`/`+4`/`+5`/`0x800A5E30` to liczba okrążeń, są nieaktualne.
+
+## 27. Opcja „Zasięg terenu i obiektów wokół toru" (2026-12-29)
+Zakładka **Obraz** launchera, suwak 100–300% (domyślnie 200%): jak daleko od toru gra rysuje scenerię (budynki, skały, drzewa, obiekty tła). Zapis: `far_scenery=<n>` w `[video]` pliku konfiguracji (`w64_config.h`), silnik odczytuje przez `w64_cheat(101)`, haki w `func_8001A560` (`gen_toml.py`) mnożą promień list obiektów sekcji. 100% = oryginał, 200% = dotychczasowe zachowanie (wcześniej na sztywno ×2), tylko 1 gracz. Zmiana działa po uruchomieniu gry z launchera; zmiana haków wymaga `.\build_clean.bat --recomp`. Szczegóły, pomiary i ograniczenia: doc 84 §13dt, §13do–13ds oraz doc 78.
