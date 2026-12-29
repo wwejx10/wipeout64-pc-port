@@ -43,6 +43,7 @@ Instrukcja kroków w `README.md` (sekcja „Building on Linux"). Skrypty: `apply
 - [I] Dlaczego Windows nie kończył procesu przy zapisie pod adres 0 – nie badane osobno; przypuszczalnie inna obsługa takiego zapisu w warstwie pamięci.
 - [V] Naprawa (v1.2.1): hak `w64_heap_guard` (po `HeapAlloc` w `func_8000E2E4`, adresy 0x8000E360 i 0x8000E37C) przy wyniku 0 daje bufor zapasowy 8 × 16 KB pod 0x80600000 (nieużywana górna część RDRAM); hak `w64_heap_foreign` w `func_8000EC94` (HeapFree) pomija wskaźniki z tego obszaru; hak bezpieczeństwa (NOOP) w `func_8004F3A8` 0x8004F608. Dla żądań większych niż slot hak odtwarza rejestry i pomija rysowanie. Potwierdzone przez użytkownika: medal widoczny, brak awarii na Windows, Linuksie i Decku.
 - [V] Wycofana wcześniejsza próba: hak w 0x8004F480 pomijał rysowanie medalu (medal znikał).
+- [V] Kolejna awaria sterty (Super Combo 2, tor Sokana; Linux i Windows): assert gry „Out of mem: memBase”, brakuje ok. 2,3 KB. Obejście v1.3: sterta wyścigu przeniesiona do 0x80400000 i powiększona do 2 MB – patrz `90_sterta_super_combo_2.md`.
 - [V] Diagnostyka: `w64_heap_diag.txt` (linie ZAPAS i błędy alokacji); `w64_obj_diag.txt` tylko po ustawieniu zmiennej środowiskowej `W64_OBJ_DIAG`.
 
 ## Warstwa pauzy (czarne przyciemnienie) na Linuksie

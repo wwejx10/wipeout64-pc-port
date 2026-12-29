@@ -512,6 +512,14 @@ extern "C" int w64_opt_autosave() { return w64_cfg().autosave ? 1 : 0; }
 extern "C" { volatile long long w64_pak_screen_ms = 0; }   // ustawiane przez hak menedzera pamieci, czytane przez RT64 (podpowiedz ze strzalkami)
 extern "C" int w64_cheat(int id) {
     if (id == 100) { w64_pak_screen_ms = w64_now_ms(); return 0; }
+    if (id == 102) {   // licznik FPS: wolane raz na narysowana klatke wyscigu (hak HUD w func_8002D350, gen_toml.py); zwraca srednia z ostatnich ~0,5 s
+        static long long t0 = 0; static int n = 0, fps = 0;
+        const long long t = (long long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        if (t0 == 0 || t - t0 > 2000) { t0 = t; n = 0; }
+        n++;
+        if (t - t0 >= 500) { fps = (int)((n * 1000LL + (t - t0) / 2) / (t - t0)); n = 0; t0 = t; }
+        return fps;
+    }
     if (id == 101) return w64_cfg().far_scenery;   // zasieg terenu/obiektow wokol toru w % (launcher: Obraz), czytany przez haki w func_8001A560 (gen_toml.py) przy budowie list obiektow w RaceInit
     // Pamiec podreczna "duchow" modeli statkow (Stealth u kazdego statku, patrz gen_toml.py): 0x7FFFFFFF = wyczysc, bit 30 = zapisz (k<<24 | adres&0xFFFFFF), bit 29 = odczytaj (k)
     static uint32_t w64_ghost[16];
@@ -519,7 +527,7 @@ extern "C" int w64_cheat(int id) {
     if (id & (1 << 30)) { w64_ghost[(id >> 24) & 15] = 0x80000000u | ((uint32_t)id & 0xFFFFFFu); return 0; }
     if (id & (1 << 29)) return (int)w64_ghost[id & 15];
     static const char* const names[20] = {"night", "ai_freeze", "energy", "time", "ammo", "damage", "ships", "velocitar", "ai_noweapons", "laps", "speed", "freecam", "challenges", "hoh", "autopilot", "gamespeed", "floorhug", "weaponpool", "shipdraw", "phantompain"};
-    static int st[40]; static long long last = -100000;
+    static int st[48]; static long long last = -100000;   // 20 fpsmeter, 40 speedmeter, 41 metx, 42 mety (21..39 = wagi broni)
     const long long now = (long long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
     if (now - last > 1000) {
         last = now;
@@ -528,9 +536,10 @@ extern "C" int w64_cheat(int id) {
             const size_t eq = l.find('='); if (eq == std::string::npos) continue;
             const std::string k = l.substr(0, eq); const int val = std::atoi(l.c_str() + eq + 1);
             for (int i = 0; i < 20; i++) if (k == names[i]) st[i] = val;
+            if (k == "fpsmeter") st[20] = val; else if (k == "speedmeter") st[40] = val; else if (k == "metx") st[41] = val; else if (k == "mety") st[42] = val;
             int pwn = 0; if (std::sscanf(k.c_str(), "pw%d", &pwn) == 1 && pwn >= 1 && pwn <= 19) st[20 + pwn] = val; } }   // waga broni w puli (id 21..39)
     }
-    return (id >= 0 && id < 40) ? st[id] : 0;
+    return (id >= 0 && id < 48) ? st[id] : 0;
 }
 
 static ultramodern::input::connected_device_info_t get_connected_device_info(int controller_num) {

@@ -170,6 +170,11 @@ static const I18n kI18n[] = {
     {"Phantom Pain", "Phantom Pain", "Phantom Pain"},
     {"Wszyscy kierowcy SI jeżdżą statkami Piranha II: wygląd, parametry jazdy i broń drużynowa (Stealth).", "All AI drivers race in Piranha II ships: looks, handling and team weapon (Stealth).", "Усі водії ШІ їздять на кораблях Piranha II: вигляд, характеристики та командна зброя (Stealth)."},
     {"Zasięg rysowania statków", "Ship draw range", "Дальність малювання кораблів"},
+    {"zawsze", "always", "завжди"},
+    {"Licznik FPS", "FPS counter", "Лічильник FPS"},
+    {"Pokazuje na ekranie w wyścigu aktualną liczbę klatek na sekundę (napis FPS). Wyświetlany czcionką gry razem z interfejsem, więc znika, gdy interfejs jest schowany (wolna kamera). Położenie można zmienić w w64_launcher.ini, sekcja [cheats]: metx= i mety= (współrzędne 1-320 i 1-240, 0 = domyślne).", "Shows the current frames per second on screen during a race (FPS text). Drawn with the game's font together with the HUD, so it disappears when the HUD is hidden (free camera). The position can be changed in w64_launcher.ini, [cheats] section: metx= and mety= (coordinates 1-320 and 1-240, 0 = default).", "Показує під час гонки поточну кількість кадрів за секунду (напис FPS). Малюється шрифтом гри разом з інтерфейсом, тому зникає, коли інтерфейс схований (вільна камера). Положення можна змінити в w64_launcher.ini, розділ [cheats]: metx= і mety= (координати 1-320 та 1-240, 0 = типово)."},
+    {"Licznik prędkości statku", "Ship speed counter", "Лічильник швидкості корабля"},
+    {"Pokazuje na ekranie w wyścigu prędkość statku gracza 1 (napis SPD, jednostki gry: długość wektora prędkości, nie km/h). Rysowany razem z interfejsem.", "Shows player 1's ship speed on screen during a race (SPD text, game units: length of the velocity vector, not km/h). Drawn together with the HUD.", "Показує під час гонки швидкість корабля гравця 1 (напис SPD, одиниці гри: довжина вектора швидкості, не км/год). Малюється разом з інтерфейсом."},
     {"Wybierz bronie...", "Choose weapons...", "Вибрати зброю..."},
     {"Bronie losowane po podniesieniu bonusu", "Weapons drawn from weapon pickups", "Зброя, що випадає з бонусів"},
     {"Waga = szansa wypadnięcia broni z bonusu (0 = nie wypada, 10 = najczęściej). Dotyczy wszystkich statków, także SI. Co najmniej jedna waga musi być większa od 0.", "Weight = chance of a weapon dropping from a pickup (0 = never, 10 = most often). Applies to all ships, AI included. At least one weight must be above 0.", "Вага = шанс випадіння зброї з бонусу (0 = ніколи, 10 = найчастіше). Стосується всіх кораблів, зокрема ШІ. Принаймні одна вага має бути більшою за 0."},
@@ -279,7 +284,7 @@ static const I18n kI18n[] = {
     {"Kamera wsteczna (przytrzymaj) - dodatek portu.", "Rear-view camera (hold) - port addition.", "Камера заднього виду (утримуйте) - доповнення порту."},
     {"Liczba okrążeń", "Lap count", "Кількість кіл"},
     {"Ustawia liczbę okrążeń wyścigu (1–5). Działa od następnego wyścigu (przy starcie wyścigu). Przy włączonym kodzie rekord wyścigu nie jest zapisywany (rekord okrążenia tak).", "Sets the number of laps in a race (1–5). Takes effect from the next race (at the race start). While the cheat is on, the race record is not saved (the lap record is).", "Встановлює кількість кіл у гонці (1–5). Діє з наступної гонки (на старті гонки). Поки чит увімкнено, рекорд гонки не зберігається (рекорд кола зберігається)."},
-    {"Statki SI pojawiają się dopiero w pewnej odległości od kamery. Ta opcja zwiększa ten zasięg (100% = jak w grze), więc statki widać z większej odległości. Domyślnie 250%.", "AI ships only appear at a certain distance from the camera. This option increases that range (100% = as in the game), so ships are visible from farther away. Default 250%.", "Кораблі ШІ з’являються лише на певній відстані від камери. Ця опція збільшує цю дальність (100% = як у грі), тож кораблі видно здалеку. За замовчуванням 250%."},
+    {"Statki SI pojawiają się dopiero w pewnej odległości od kamery. Ta opcja zwiększa ten zasięg (100% = jak w grze), więc statki widać z większej odległości. Maksimum (300%) = zawsze: statki i błysk ich silników są rysowane bez limitu odległości, a błysk zawsze w najwyższej jakości. Domyślnie 250%.", "AI ships only appear at a certain distance from the camera. This option increases that range (100% = as in the game), so ships are visible from farther away. Maximum (300%) = always: ships and their engine glow are drawn with no distance limit, and the glow is always at its highest quality. Default 250%.", "Кораблі ШІ з’являються лише на певній відстані від камери. Ця опція збільшує цю дальність (100% = як у грі), тож кораблі видно здалеку. Максимум (300%) = завжди: кораблі та сяйво їхніх двигунів малюються без обмеження відстані, а сяйво завжди в найвищій якості. За замовчуванням 250%."},
     {"Ogranicza, jakie bronie mogą wypaść z bonusów broni w wyścigu (gracze i SI; bronie drużynowe może dostać dowolny statek).", "Limits which weapons can drop from weapon pickups in a race (players and AI; any ship can get team weapons).", "Обмежує, яка зброя може випасти з бонусів зброї в гонці (гравці та ШІ; командну зброю може отримати будь-який корабель)."},
     {"Ustaw klawisze sterujące wolną kamerą. Domyślnie: F6 włącza, klawiatura numeryczna porusza, strzałki obracają, F7 w pauzie chowa menu i interfejs do następnego klawisza.", "Set the keys that control the free camera. Default: F6 toggles, the numeric keypad moves, arrows rotate, F7 in the pause hides the menu and HUD until the next key.", "Налаштуйте клавіші керування вільною камерою. За замовчуванням: F6 вмикає, цифрова клавіатура рухає, стрілки обертають, F7 на паузі ховає меню та інтерфейс до наступної клавіші."},
 };
@@ -403,6 +408,8 @@ static bool kb_conflict(int p, int in) {   // ten sam klawisz u innego gracza
 
 // --- zapis, flagi dla gry, start ---
 static void wep_save();
+static bool g_fpsm = false, g_spdm = false;   // liczniki na ekranie (fpsmeter, speedmeter w [cheats])
+static int g_mx = 0, g_my = 0;   // polozenie licznikow (metx, mety; 0 = domyslne; tylko zachowywane, edycja w ini)
 static int g_sd = 250;   // zasieg rysowania statkow w % progu gry (zakladka Obraz; do gry jako shipdraw w sekcji [cheats])
 static bool save_all() {
     if (!save(g_cfg, "w64_config.ini")) { show_error(T("Nie można zapisać w64_config.ini")); return false; }
@@ -948,7 +955,9 @@ static void tab_video() {
     
     ImGui::SetNextItemWidth(250); ImGui::SliderInt(T("Dystans rysowania toru"), &g_cfg.draw_sections, 10, 35); Tip("Ile sekcji toru jest rysowanych naraz. Więcej = dalszy widok, ale niższa wydajność.");
     ImGui::SetNextItemWidth(250); ImGui::SliderInt(T("Zasięg terenu i obiektów wokół toru"), &g_cfg.far_scenery, 100, 300, "%d%%"); Tip("Jak daleko od toru gra rysuje scenerię: budynki, skały, drzewa i inne obiekty tła. 100% = jak w oryginale (ok. 16 sekcji toru), 200% = domyślnie. Działa tylko w grze dla 1 gracza, po uruchomieniu gry z launchera. Więcej = więcej obiektów i niższa wydajność. Przy 250-300% na gęstych torach (3, 5, 6) lista obiektów może się przepełnić i pojedyncze najdalsze obiekty zostaną pominięte.");
-    ImGui::SetNextItemWidth(250); ImGui::SliderInt(T("Zasięg rysowania statków"), &g_sd, 100, 300, "%d%%"); Tip("Statki SI pojawiają się dopiero w pewnej odległości od kamery. Ta opcja zwiększa ten zasięg (100% = jak w grze), więc statki widać z większej odległości. Domyślnie 250%.");
+    ImGui::SetNextItemWidth(250); ImGui::SliderInt(T("Zasięg rysowania statków"), &g_sd, 100, 300, g_sd >= 300 ? T("zawsze") : "%d%%"); Tip("Statki SI pojawiają się dopiero w pewnej odległości od kamery. Ta opcja zwiększa ten zasięg (100% = jak w grze), więc statki widać z większej odległości. Maksimum (300%) = zawsze: statki i błysk ich silników są rysowane bez limitu odległości, a błysk zawsze w najwyższej jakości. Domyślnie 250%.");
+    ImGui::Checkbox(T("Licznik FPS"), &g_fpsm); Tip("Pokazuje na ekranie w wyścigu aktualną liczbę klatek na sekundę (napis FPS). Wyświetlany czcionką gry razem z interfejsem, więc znika, gdy interfejs jest schowany (wolna kamera). Położenie można zmienić w w64_launcher.ini, sekcja [cheats]: metx= i mety= (współrzędne 1-320 i 1-240, 0 = domyślne).");
+    ImGui::Checkbox(T("Licznik prędkości statku"), &g_spdm); Tip("Pokazuje na ekranie w wyścigu prędkość statku gracza 1 (napis SPD, jednostki gry: długość wektora prędkości, nie km/h). Rysowany razem z interfejsem.");
 }
 static std::string pick_rom() {
 #ifdef _WIN32
@@ -1112,7 +1121,7 @@ static void pool_load() {
 }
 static void cheats_load() {
     for (bool& b : g_ch) b = false;
-    g_spd_on = false; g_gs_on = false; g_laps_on = false; g_sd = 250;
+    g_spd_on = false; g_gs_on = false; g_laps_on = false; g_sd = 250; g_fpsm = false; g_spdm = false; g_mx = 0; g_my = 0;
     const auto ini = ini_read();
     if (const auto* sec = ini_find(ini, "cheats")) for (const std::string& l : *sec) {
         const size_t eq = l.find('='); if (eq == std::string::npos) continue;
@@ -1122,6 +1131,10 @@ static void cheats_load() {
         if (k == "laps" && v > 0) { g_laps_on = true; g_laps = std::clamp(v, 1, 5); }
         if (k == "gamespeed" && v > 0) { g_gs_on = true; g_gs = std::clamp(v, 25, 200); }
         if (k == "shipdraw") g_sd = v > 0 ? std::clamp(v, 100, 300) : 100;
+        if (k == "fpsmeter") g_fpsm = v != 0;
+        if (k == "speedmeter") g_spdm = v != 0;
+        if (k == "metx") g_mx = std::clamp(v, 0, 320);
+        if (k == "mety") g_my = std::clamp(v, 0, 240);
     }
 }
 static void cheats_save() {
@@ -1135,6 +1148,10 @@ static void cheats_save() {
     std::snprintf(b, sizeof b, "laps=%d", g_laps_on ? g_laps : 0); ch.push_back(b);
     std::snprintf(b, sizeof b, "weaponpool=%u", g_pool_on ? pool_mask() : 0u); ch.push_back(b);
     std::snprintf(b, sizeof b, "shipdraw=%d", g_sd); ch.push_back(b);
+    std::snprintf(b, sizeof b, "fpsmeter=%d", g_fpsm ? 1 : 0); ch.push_back(b);
+    std::snprintf(b, sizeof b, "speedmeter=%d", g_spdm ? 1 : 0); ch.push_back(b);
+    if (g_mx > 0) { std::snprintf(b, sizeof b, "metx=%d", g_mx); ch.push_back(b); }
+    if (g_my > 0) { std::snprintf(b, sizeof b, "mety=%d", g_my); ch.push_back(b); }
     if (g_pool_on) for (int i = 1; i < 20; i++) if (g_pw[i] > 0) { std::snprintf(b, sizeof b, "pw%d=%d", i, g_pw[i]); ch.push_back(b); }
     ini_save_section("cheats", &ch);
 }

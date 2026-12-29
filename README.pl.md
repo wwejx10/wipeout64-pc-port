@@ -8,7 +8,7 @@ Port **Wipeout 64 (USA, Rev 00)** na PC zbudowany na [N64Recomp](https://github.
 - Opcje obrazu w launcherze: rozdzielczość okna, 30/60 FPS, dystans rysowania toru i zasięg terenu (jak daleko rysowany jest teren i obiekty tła wokół toru, 1 gracz).
 - Launcher (PL / EN / UK): ustawienia obrazu, dźwięku i sterowania oraz kreator rekompilujący grę z Twojego ROM-u.
 - Kamera wsteczna (dodatek portu): przytrzymaj C-prawo (klawisz `L` / R1 na padzie), dla 1–4 graczy.
-- Zakładka kodów: nieskończona energia/czas/bronie, pula losowych broni z wagami, wolna kamera, zasięg rysowania statków, odblokowanie wszystkich challenge (bez medali), liczba okrążeń (1–5), Phantom Pain (SI jeździ Piranhą II) i inne.
+- Zakładka kodów: nieskończona energia/czas/bronie, pula losowych broni z wagami, wolna kamera, zasięg rysowania statków (max = zawsze), liczniki FPS i prędkości statku na ekranie, odblokowanie wszystkich challenge (bez medali), liczba okrążeń (1–5), Phantom Pain (SI jeździ Piranhą II) i inne.
 
 ## Budowa na Windows (skrót)
 1. Sklonuj to repozytorium oraz obok, w `port/`, `Zelda64Recomp` wraz z podmodułami (dostarcza `lib/rt64` i `lib/N64ModernRuntime`).
@@ -18,8 +18,8 @@ Port **Wipeout 64 (USA, Rev 00)** na PC zbudowany na [N64Recomp](https://github.
 5. Uruchom `Wipeout64Launcher.exe`.
 
 ## Do pobrania i platformy
-- **Windows 10/11 (x64):** `Wipeout64-PC-Port-v1.2.2-win64.zip` – rozpakuj, uruchom `Wipeout64Launcher.exe`, wskaż swój ROM.
-- **Linux / Steam Deck (x64):** `Wipeout64-PC-Port-v1.2.2-linux-x64.zip` – rozpakuj, uruchom `./launcher` (lub `./Wipeout64Launcher`), wskaż swój ROM. Wymagana jest nowa dystrybucja (glibc 2.38+, np. SteamOS 3.5+, Ubuntu 24.04+). Przy pierwszym starcie launcher rekompiluje grę z Twojego ROM-u i buduje moduł gry (używa systemowego `gcc`/`clang` + `cmake` + `ninja`, a gdy ich brak, pobiera przenośny zestaw narzędzi z conda-forge – jednorazowo potrzebny internet, kilkaset MB, potem jest usuwany). Przetestowane na Steam Decku do wersji v1.2.1; wersję v1.2.2 sprawdzono na Linuksie bez GPU (pełny setup i wyścigi), jeszcze nie na Steam Decku.
+- **Windows 10/11 (x64):** `Wipeout64-PC-Port-v1.3-win64.zip` – rozpakuj, uruchom `Wipeout64Launcher.exe`, wskaż swój ROM.
+- **Linux / Steam Deck (x64):** `Wipeout64-PC-Port-v1.3-linux-x64.zip` – rozpakuj, uruchom `./launcher` (lub `./Wipeout64Launcher`), wskaż swój ROM. Wymagana jest nowa dystrybucja (glibc 2.38+, np. SteamOS 3.5+, Ubuntu 24.04+). Przy pierwszym starcie launcher rekompiluje grę z Twojego ROM-u i buduje moduł gry (używa systemowego `gcc`/`clang` + `cmake` + `ninja`, a gdy ich brak, pobiera przenośny zestaw narzędzi z conda-forge – jednorazowo potrzebny internet, kilkaset MB, potem jest usuwany). Przetestowane na Steam Decku do wersji v1.2.1; wersję v1.2.2 sprawdzono na Linuksie bez GPU (pełny setup i wyścigi), jeszcze nie na Steam Decku.
 
 Żadna paczka nie zawiera ROM-u ani kodu gry; oba powstają na Twoim komputerze z własnego zrzutu.
 

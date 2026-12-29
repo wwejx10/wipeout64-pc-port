@@ -139,6 +139,9 @@ Numeracja plików jest stała (odwołania „doc NN" w tekście i kodzie), a pon
 | 87 | [87_autoload_awarie_i_zawieszenia.md](87_autoload_awarie_i_zawieszenia.md) | autoload/autosave: awarie i ryzyka zapisu (9 wariantów pliku, awaria przy złych danych, zapis nieatomowy); **mechanizm zawieszenia na ekranie ładowania** (utrata komunikatu zakończenia zadania RSP po przerwie wątku gry), test poprawki, propozycje (A wdrożona w v1.2.2: `patches/N64ModernRuntime_komunikaty.patch`) |
 | 88 | [88_challenge_odblokowania.md](88_challenge_odblokowania.md) | challenge: struktury (4 zestawy × 7, medal +0x28, flagi pozycji +0x25/+0x39), reguły odblokowania z kodu gry, kod „Odblokuj wszystkie challenge” bez medali (test w chmurze) |
 | 89 | [89_watchdog_f12_zapis_karty.md](89_watchdog_f12_zapis_karty.md) | v1.2.2: watchdog zawieszeń także na Linuksie, wyzwalacz „scheduler trzyma zadanie RSP/RDP > 8 s”, stan schedulera w `hang_log.txt`, limit 512 KB, zapis karty pamięci w tle (118 zapisów → 2), porządki; testy i ograniczenia |
+| 90 | [90_sterta_super_combo_2.md](90_sterta_super_combo_2.md) | v1.3: brak miejsca na stercie w Super Combo Challenge 2 (Sokana) – assert „Out of mem: memBase”, przeniesienie sterty wyścigu do 0x80400000 (2 MB) |
+| 91 | [91_plomien_silnikow_si.md](91_plomien_silnikow_si.md) | Błysk silnika statków SI: jak gra go rysuje (analiza) + v1.3: suwak „Zasięg rysowania statków" (max = zawsze) i błysk zawsze w pełnej jakości |
+| 92 | [92_licznik_fps_predkosci.md](92_licznik_fps_predkosci.md) | v1.3: licznik FPS i prędkości statku na ekranie (czcionka gry w HUD-zie, opcje w Obrazie, brak wpływu na grę, położenie metx/mety) |
 
 ## Dane maszynowe i narzędzia
 | plik | zawartość |
