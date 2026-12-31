@@ -167,6 +167,29 @@ extern "C" void w64_spin_yield(uint8_t* rdram, recomp_context* ctx) {
     yield_self_1ms(rdram);
 }
 
+// Petla czekania harmonogramu gry (func_80065DC0, 0x80065F9C): aktywnie pyta osGetTime, az minie czas D_80003CA8 od poprzedniej klatki.
+// Hak na poczatku kazdej iteracji usypia watek na wiekszosc pozostalego czasu (z zapasem 3 ms), resztę petla gry dokancza sama.
+// W petli nie ma wywolan libultra, wiec uspienie nie zmienia kolejnosci zdarzen; zmniejsza tylko zuzycie CPU (ok. 0,5 rdzenia). W64_SPIN=1 przywraca aktywne czekanie.
+extern "C" void w64_sched_wait(uint8_t* rdram, recomp_context* ctx) {
+    (void)ctx;
+    static const bool off = std::getenv("W64_SPIN") != nullptr;
+    if (off) return;
+    const uint32_t rp = 0x00CBB80u, fp = 0x00CB670u;   // poprzedni czas (hi/lo) i czestotliwosc licznika (float) w pamieci gry
+    const uint64_t prev = ((uint64_t)*(uint32_t*)(rdram + rp) << 32) | *(uint32_t*)(rdram + rp + 4);
+    const uint32_t fb = *(uint32_t*)(rdram + fp);
+    float freq; std::memcpy(&freq, &fb, 4);
+    const uint64_t wb = ((uint64_t)*(uint32_t*)(rdram + 0x3CA8u) << 32) | *(uint32_t*)(rdram + 0x3CACu);
+    double wait; std::memcpy(&wait, &wb, 8);
+    if (!(freq > 1.0e6f) || !(wait > 0.0 && wait < 0.2)) return;
+    const uint64_t now = (uint64_t)osGetTime();
+    if (now < prev) return;
+    const double rem = wait - (double)(now - prev) / (double)freq;
+    if (rem > 0.004) {
+        const uint32_t ms = (uint32_t)((rem - 0.003) * 1000.0);
+        if (ms > 0) ultramodern::sleep_milliseconds(ms);
+    }
+}
+
 extern "C" void w64_idle(uint8_t* rdram, recomp_context* ctx) {
     (void)ctx;
     const PTR(OSMesgQueue) dummy_mq = (PTR(OSMesgQueue))0x80FFF000;
@@ -320,13 +343,57 @@ static void w64_state_store(uint8_t* r, bool save) {
 }
 static uint32_t w64_i_shipbase = 0;
 static struct { int ships_valid; int phase; int blended; int skip; unsigned anim; long long last_ms; } w64_i = {0, 0, 0, 0, 0, 0};
+static double w64_alpha = 1.0;   // ulamek kroku logiki (0..1) pokazywany na tej klatce: stan = poprzedni + (obecny - poprzedni) * alpha; 1 = obecny bez mieszania
 static inline int32_t* w64_w(uint8_t* r, uint32_t a) { return (int32_t*)(r + (a & 0x1FFFFFFFu)); }
 static inline int16_t* w64_h(uint8_t* r, uint32_t a) { return (int16_t*)(r + ((a & 0x1FFFFFFFu) ^ 2u)); }
 extern "C" int w64_cheat(int id);
 static bool w64_ap_given = false;   // cheat autopilot: bron AutoPilot dana graczom raz na wyscig (reset w menu)
+extern "C" int w64_opt_target_rate();      // main.cpp: limit FPS z launchera (z uwzglednieniem V-Sync), w Hz
+extern "C" int w64_opt_classic_pacing();   // main.cpp: 1 = stary sposob (co druga klatka logika)
+static std::atomic<unsigned> w64_vi_cur{60};   // biezaca czestotliwosc watku VI (Hz); czytana tez przez watek audio (w64_audio_gate)
+static void w64_vi_apply(unsigned hz) {    // czestotliwosc watku VI (= tempo klatek wyscigu); poza wyscigiem zawsze 60
+    if (hz == w64_vi_cur.load()) return; w64_vi_cur.store(hz); ultramodern::set_vi_rate(hz);
+}
+// Watek audio gry jest budzony komunikatem z KAZDEGO przerwania VI (func_80075C28 -> func_80075D68 tworzy kolejny bufor audio), wiec przy VI > 60 Hz
+// produkowalby za duzo dzwieku (SDL ucinal nadmiar => dzwiek "za szybki"). Przy VI > 60 Hz przepuszczamy tworzenie bufora tylko 60 razy na sekunde czasu rzeczywistego.
+// Zwraca 1 = pomin (hak w func_80075D68: v0 = 0 oznacza "brak bufora do wyslania", petla audio idzie dalej).
+extern "C" int w64_audio_gate(uint8_t*, recomp_context* ctx) {
+    static long long t0 = 0; static unsigned long long issued = 0; static bool active = false;
+    if (w64_vi_cur <= 60) { active = false; return 0; }
+    const long long now = (long long)std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    const double spd = (double)ultramodern::get_speed_multiplier();
+    if (!active) { active = true; t0 = now; issued = 0; }
+    unsigned long long due = (unsigned long long)((double)(now - t0) * 60.0 * spd / 1e6) + 1;   // +1: pierwszy bufor od razu
+    if (due > issued + 3) issued = due - 1;                   // duze opoznienie (np. pauza): bez doganiania
+    if (issued >= due) { ctx->r2 = 0; return 1; }
+    issued++;
+    return 0;
+}
 static void w64_set_frame_wait(uint8_t* rdram, bool fast) {
     // 0.034 = 0x3FA16872B020C49C ; 0.0165 = 0x3F90E5604189374C (hi na 0x3CA8, lo na 0x3CAC)
     if (!fast) w64_ap_given = false;
+    if (fast && !w64_opt_classic_pacing()) {   // tryb czasu rzeczywistego: klatka co 1/R s (R = limit FPS), tempo logiki regulowane w w64_race_update_hook (akumulator), nie czasem klatki
+        const int R = w64_opt_target_rate();
+        double w;
+        if (R < 60) {
+            // Ponizej 60 klatek/s VI zostaje 60 Hz (watek audio gry jest budzony przerwaniem VI - przy rzadszych przerwaniach bufory audio byly by za krotkie i dzwiek urywany).
+            // Klatki wypadaja na tykniecia VI: dla kazdej klatki wybieramy po ilu tykniecich ma nastapic nastepna (dithering), tak aby srednio wyszlo R klatek/s (np. 45 = 1,1,2,1,1,2...).
+            w64_vi_apply(60);
+            static long long ideal_us = 0;
+            const long long now_us = (long long)std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+            if (ideal_us == 0 || now_us - ideal_us > 200000 || ideal_us - now_us > 200000) ideal_us = now_us;
+            ideal_us += 1000000 / R;
+            int m = (int)std::lround((double)(ideal_us - now_us) * 60.0 / 1e6); if (m < 1) m = 1; if (m > 3) m = 3;
+            w = ((double)m - 0.5) / 60.0;
+        } else {
+            w64_vi_apply((unsigned)R);
+            w = R == 60 ? 0.0165 : 0.85 / (double)R;
+        }
+        uint64_t b; std::memcpy(&b, &w, 8);
+        *(uint32_t*)(rdram + 0x3CA8u) = (uint32_t)(b >> 32); *(uint32_t*)(rdram + 0x3CACu) = (uint32_t)b;
+        return;
+    }
+    w64_vi_apply(60);
     const int gs = fast ? w64_cheat(15) : 0;   // cheat "Tempo gry": czas ramki dzielony przez mnoznik (25-300 %); w menu zawsze normalnie
     if (gs >= 25 && gs < 100) {   // zwolnienie: dluzsze oczekiwanie schedulera; przyspieszenie robi w64_race_update_hook (czestsze kroki logiki), bo klatki ogranicza odswiezanie ekranu 60 Hz
         const double w = 0.0165 * 100.0 / (double)gs; uint64_t b; std::memcpy(&b, &w, 8);
@@ -535,7 +602,24 @@ extern "C" int w64_race_update_hook(uint8_t* rdram, recomp_context* ctx) {   // 
     w64_pad_last_ms = w64_ms_now();
     const unsigned players = *w64_p8(rdram, 0x800C5B30u);
     if (players < 1 || players > 4) return 0;
-    {   // cheat "Tempo gry" > 100 %: normalnie co druga klatka (60 Hz) jest pomijana (logika 30 Hz); tu krok logiki wykonujemy czesciej (akumulator),
+    const bool w64_classic = w64_opt_classic_pacing() != 0;
+    if (!w64_classic) {
+        // Tryb czasu rzeczywistego: logika zawsze 30 krokow na sekunde RZECZYWISTEGO czasu, niezaleznie od liczby klatek na sekunde (limit FPS w launcherze).
+        // Akumulator czasu: gdy nazbieral sie krok (1/30 s), ta klatka wykonuje RaceUpdate, w przeciwnym razie klatka jest tylko rysowana (jak dotad "klatka pomijana").
+        // Rysujemy stan miedzy poprzednim a obecnym krokiem logiki w ulamku alpha = akumulator / krok (interpolacja ruchu statkow i kamer).
+        // Poniżej 30 klatek/s gra zwalnia (jeden krok na klatke, jak oryginal); cheat "Tempo gry" skaluje czas akumulatora (25-300 %, ale max. jeden krok na klatke).
+        static long long last_us = 0; static double acc = 0.0;
+        const double STEP = 1.0 / 30.0;
+        const long long now_us = (long long)std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        double dt = last_us ? (double)(now_us - last_us) / 1e6 : 0.0; last_us = now_us;
+        if (!w64_i.ships_valid || dt > 0.25 || dt < 0.0) { dt = 0.0; acc = STEP; }   // pierwsza klatka wyscigu / po pauzie lub dlugim zacieciu: krok od razu, bez dogonienia
+        const int gs = w64_cheat(15);
+        const double sp = gs > 0 ? (double)(gs < 25 ? 25 : (gs > 300 ? 300 : gs)) / 100.0 : 1.0;
+        acc += dt * sp;
+        if (acc >= STEP) { acc -= STEP; if (acc > STEP) acc = STEP; w64_i.phase = 0; }
+        else w64_i.phase = 1;
+        w64_alpha = acc / STEP;
+    } else {   // cheat "Tempo gry" > 100 %: normalnie co druga klatka (60 Hz) jest pomijana (logika 30 Hz); tu krok logiki wykonujemy czesciej (akumulator),
         // przy 200 % w kazdej klatce (60 krokow/s). Wiecej niz 200 % nie da sie bez wielu krokow na klatke - ograniczone do 200 %.
         static double ts_acc = 0.0;
         const int gs = w64_cheat(15);
@@ -546,9 +630,11 @@ extern "C" int w64_race_update_hook(uint8_t* rdram, recomp_context* ctx) {   // 
     }
     if (w64_i.phase == 1) {                       // ramka pomijana: nic nie liczymy, gra tylko rysuje
         w64_i.phase = 0; w64_i.skip = 1;
+        if (w64_classic) w64_alpha = 1.0;   // stary sposob: klatka pomijana = obecny stan bez mieszania
         ctx->r2 = 1;
         return 1;
     }
+    if (w64_classic) w64_alpha = 0.5;       // stary sposob: klatka z krokiem = srodek miedzy poprzednim a obecnym stanem
     w64_pad_allow = 1;
     w64_edge_take(rdram);
     // ramka z aktualizacja: zapamietaj stan PRZED krokiem logiki
@@ -567,8 +653,43 @@ extern "C" int w64_race_update_hook(uint8_t* rdram, recomp_context* ctx) {   // 
     return 0;
 }
 static struct { uint32_t ship_cur[16 * 0x108 / 4]; uint32_t cam_cur[4][8 + 4]; int active; uint32_t sb; } w64_cur;
-static inline int32_t w64_mid(int32_t a, int32_t b, int32_t lim) {   // (a+b)/2 chyba ze skok (teleport)
-    int64_t d = (int64_t)b - a; if (d > lim || d < -lim) return b; return (int32_t)(a + d / 2);
+// Mieszanie stanu rysowanego: pozycje i katy statkow oraz kamery = poprzedni krok + (obecny - poprzedni) * alpha. Stan obecny jest zapamietany w w64_cur i przywracany w w64_rr_end_core.
+static inline int32_t w64_lerp32(int32_t a, int32_t b, int32_t lim, double alpha) {   // srodek (alpha 0.5) lub dowolny ulamek; skok wiekszy niz lim (teleport) = bez mieszania
+    int64_t d = (int64_t)b - a; if (d > lim || d < -lim) return b; return (int32_t)(a + (int64_t)((double)d * alpha));
+}
+static void w64_blend_state(uint8_t* rdram, unsigned players, double alpha) {
+    const uint32_t sb = w64_shipbase(rdram);
+    w64_cur.sb = sb;
+    if (sb && sb == w64_i_shipbase) std::memcpy(w64_cur.ship_cur, rdram + sb, sizeof(w64_cur.ship_cur));
+    for (int i = 0; sb && sb == w64_i_shipbase && i < 16; i++) {
+        uint8_t* cur = rdram + sb + i * 0x108u;
+        uint8_t* prv = (uint8_t*)w64_i_ships + i * 0x108u;
+        for (int k = 0; k < 3; k++) {
+            int32_t* c = (int32_t*)(cur + 0x44 + 4 * k); int32_t* p = (int32_t*)(prv + 0x44 + 4 * k);
+            *c = w64_lerp32(*p, *c, 0x40000, alpha);
+        }
+        for (int k = 0; k < 3; k++) {
+            int16_t* c = (int16_t*)(cur + ((0x74 + 2 * k) ^ 2)); int16_t* p = (int16_t*)(prv + ((0x74 + 2 * k) ^ 2));
+            int d = (((int)*c - (int)*p + 0x800) & 0xFFF) - 0x800;
+            *c = (int16_t)(*c - (int)((double)d * (1.0 - alpha)));
+        }
+    }
+    // Intro wyscigu (kamera dojazdowa, CamHandler_Chase 0x8001B084): kamery nie interpolujemy (powodowalo miganie terenu)
+    for (unsigned c = 0; c < players && c < 4; c++) {
+        uint32_t n = w64_cam_node(rdram, (int)c);
+        if (!n) continue;
+        int32_t* sv = (int32_t*)w64_cur.cam_cur[c];
+        for (int k = 0; k < 3; k++) sv[k] = *w64_w(rdram, n + 0x14 + 4 * k);
+        const uint32_t q = w64_cam_par(rdram, n);
+        for (int k = 0; k < 9; k++) ((int16_t*)&sv[3])[k] = q ? *w64_h(rdram, q + 2 * k) : 0;
+        for (int k = 0; k < 3; k++) *w64_w(rdram, n + 0x14 + 4 * k) = w64_lerp32((int32_t)w64_i_cam[c][k], sv[k], (*(uint32_t*)(rdram + 0xA1044u) == 0x8001B084u) ? 0x2000000 : 0x40000, alpha);   // w intro kamera leci szybko (krok > limitu = brak interpolacji = 30 Hz)
+        if (q) for (int k = 0; k < 9; k++) {
+            int16_t pv = ((int16_t*)&w64_i_cam[c][3])[k];
+            int16_t cv = ((int16_t*)&sv[3])[k];
+            *w64_h(rdram, q + 2 * k) = (int16_t)(int)((double)pv * (1.0 - alpha) + (double)cv * alpha);
+        }
+        w64_cam_dirty(rdram, n);
+    }
 }
 static void w64_rr_begin_core(uint8_t* rdram) {
     w64_cur.active = 0;
@@ -585,43 +706,14 @@ static void w64_rr_begin_core(uint8_t* rdram) {
         w64_skip_sb = w64_shipbase(rdram); if (w64_skip_sb) std::memcpy(w64_skip_ships, rdram + w64_skip_sb, sizeof(w64_skip_ships));
         // w intro (CamHandler_Chase) kamery nie ruszamy, wiec tez nie wymuszamy przeliczenia lancucha kamery (mogło dawac miganie terenu)
         for (unsigned c = 0; c < players && c < 4; c++) { uint32_t n = w64_cam_node(rdram, (int)c); if (n) w64_cam_dirty(rdram, n); }
+        if (w64_alpha < 0.999 && players >= 1 && players <= 4) w64_blend_state(rdram, players, w64_alpha);   // tryb czasu rzeczywistego: klatka bez kroku tez pokazuje stan posredni
+        w64_cur.active = (w64_alpha < 0.999 && players >= 1 && players <= 4) ? 1 : 0;
         return;
     }
     w64_edge_consume(rdram);
     if (players < 1 || players > 4) return;
-    // ramka z aktualizacja => rysujemy srodek miedzy poprzednim a obecnym stanem
-    const uint32_t sb = w64_shipbase(rdram);
-    w64_cur.sb = sb;
-    if (sb && sb == w64_i_shipbase) std::memcpy(w64_cur.ship_cur, rdram + sb, sizeof(w64_cur.ship_cur));
-    for (int i = 0; sb && sb == w64_i_shipbase && i < 16; i++) {
-        uint8_t* cur = rdram + sb + i * 0x108u;
-        uint8_t* prv = (uint8_t*)w64_i_ships + i * 0x108u;
-        for (int k = 0; k < 3; k++) {
-            int32_t* c = (int32_t*)(cur + 0x44 + 4 * k); int32_t* p = (int32_t*)(prv + 0x44 + 4 * k);
-            *c = w64_mid(*p, *c, 0x40000);
-        }
-        for (int k = 0; k < 3; k++) {
-            int16_t* c = (int16_t*)(cur + ((0x74 + 2 * k) ^ 2)); int16_t* p = (int16_t*)(prv + ((0x74 + 2 * k) ^ 2));
-            int d = (((int)*c - (int)*p + 0x800) & 0xFFF) - 0x800;
-            *c = (int16_t)(*c - d / 2);
-        }
-    }
-    // Intro wyscigu (kamera dojazdowa, CamHandler_Chase 0x8001B084): kamery nie interpolujemy (powodowalo miganie terenu)
-    for (unsigned c = 0; c < players; c++) {
-        uint32_t n = w64_cam_node(rdram, (int)c);
-        if (!n) continue;
-        int32_t* sv = (int32_t*)w64_cur.cam_cur[c];
-        for (int k = 0; k < 3; k++) sv[k] = *w64_w(rdram, n + 0x14 + 4 * k);
-        const uint32_t q = w64_cam_par(rdram, n);
-        for (int k = 0; k < 9; k++) ((int16_t*)&sv[3])[k] = q ? *w64_h(rdram, q + 2 * k) : 0;
-        for (int k = 0; k < 3; k++) *w64_w(rdram, n + 0x14 + 4 * k) = w64_mid((int32_t)w64_i_cam[c][k], sv[k], (*(uint32_t*)(rdram + 0xA1044u) == 0x8001B084u) ? 0x2000000 : 0x40000);   // w intro kamera leci szybko (krok > limitu = brak interpolacji = 30 Hz)
-        if (q) for (int k = 0; k < 9; k++) {
-            int16_t pv = ((int16_t*)&w64_i_cam[c][3])[k];
-            int16_t cv = ((int16_t*)&sv[3])[k];
-            *w64_h(rdram, q + 2 * k) = (int16_t)(((int)pv + (int)cv) / 2);
-        }
-        w64_cam_dirty(rdram, n);
-    }
+    // ramka z aktualizacja => rysujemy stan miedzy poprzednim a obecnym krokiem logiki (alpha = 0.5 w starym trybie)
+    w64_blend_state(rdram, players, w64_alpha);
     w64_cur.active = 1;
    
 }

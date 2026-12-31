@@ -1,0 +1,127 @@
+--- a/src/gbi/rt64_gbi_extended.cpp
++++ b/src/gbi/rt64_gbi_extended.cpp
+@@ -15,6 +15,10 @@
+ 
+ // W64: znacznik czasu (ms, steady_clock) ustawiany przez hak gry, gdy otwarty jest menedzer pamieci (silnik: main.cpp, w64_cheat(100)).
+ extern "C" volatile long long w64_pak_screen_ms;
++// W64: szerokosc ekranu w cwiartkach pikseli ramki 4:3 (960 * proporcje okna; 1280 = 4:3), ustawiana przez silnik (main.cpp, w64_cheat(104)); HUD graczy w grze wieloosobowej.
++extern "C" volatile int w64_hud_w4;
++// W64: znacznik czasu (ms, steady_clock) ustawiany przy kazdym wywolaniu haka HUD-u w grze wieloosobowej (main.cpp, w64_cheat(104)); przyciemnienie pauzy rozciagamy tylko wtedy.
++extern "C" volatile long long w64_hud_mp_ms;
+ 
+ namespace RT64 {
+     namespace GBI_EXTENDED {
+@@ -395,6 +399,13 @@
+             state->updateDrawStatusAttribute(DrawAttribute::PrimColor);
+         }
+ 
++        // Czy w ostatnich 300 ms rysowano HUD wyscigu wieloosobowego (hak gry wola w64_cheat(104) przy kazdym oknie gracza).
++        static bool w64HudMpActive() {
++            const long long now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
++            const long long stamp = w64_hud_mp_ms;
++            return (stamp != 0) && ((now - stamp) <= 300);
++        }
++
+         void s2dDraw(State *state, DisplayList **dl) {
+             if (!w64S2D.valid) {
+                 return;
+@@ -402,7 +413,13 @@
+ 
+             const uint32_t *w = w64S2D.w;
+             const int32_t px = static_cast<int16_t>((*dl)->p1(16, 16));
+-            const int32_t py = static_cast<int16_t>((*dl)->p1(0, 16));
++            // W64: hak gry (gen_toml.py, func_8002D350) wpisuje w bity 12..15 pola y numer ukladu okna gracza (1..8) w grze wieloosobowej; y*4 < 4096.
++            const uint32_t w64YRaw = (*dl)->p1(0, 16);
++            const uint32_t w64HudLayout = (w64YRaw >> 12) & 0xFU;
++            const bool w64Hud = (w64HudLayout >= 1U) && (w64HudLayout <= 8U);
++            // Bit 11 = sprite z miejsca nad HUD-em (kolko odliczania, ikona broni): wysrodkowany w oknie wedlug wlasnej geometrii (y*4 < 1024, wiec bity 10..15 sa wolne).
++            const bool w64Slot = w64Hud && ((w64YRaw & 0x800U) != 0U);
++            const int32_t py = w64Hud ? static_cast<int32_t>(w64YRaw & 0x7FFU) : static_cast<int32_t>(static_cast<int16_t>(w64YRaw));
+             const uint32_t imageAddress = w[0] & 0x3FFFFFF;
+             const uint32_t tlutAddress = w[1] & 0x3FFFFFF;
+             const int32_t stride = static_cast<int16_t>(w[2] >> 16);
+@@ -528,6 +545,84 @@
+ 
+                     topScissor = savedScissor;
+                     state->rdp->extended.scissorLeftOrigin = savedLeftOrigin;
++                    state->rdp->extended.scissorRightOrigin = savedRightOrigin;
++                    state->updateDrawStatusAttribute(DrawAttribute::Scissor);
++                }
++                else if (!isBg && !w64Hud && (width == 64) && (height == 52) && ((lrx - ulx) >= 560) && ((lry - uly) >= 400) && w64HudMpActive()) {
++                    // Przyciemnienie pauzy w grze wieloosobowej: gra rysuje je jako osobne sprite'y po jednym na okno, w obszarze 40..1239 x 60..892 (reszta ekranu zostaje jasna).
++                    // Krawedzie przy brzegu obszaru ciagniemy do brzegu ekranu, krawedzie przy srodku ustawiamy dokladnie na srodku (bez szczeliny miedzy oknami).
++                    ExtendedAlignment ovAlignment;
++                    ovAlignment.leftOrigin = G_EX_ORIGIN_LEFT;
++                    ovAlignment.rightOrigin = G_EX_ORIGIN_RIGHT;
++                    ovAlignment.leftOffset = 0;
++                    ovAlignment.rightOffset = 0;
++                    ovAlignment.topOffset = 0;
++                    ovAlignment.bottomOffset = 0;
++                    if (ulx < 200) { ovAlignment.leftOrigin = G_EX_ORIGIN_LEFT; ovAlignment.leftOffset = -ulx; }
++                    else if ((ulx >= 540) && (ulx <= 740)) { ovAlignment.leftOrigin = G_EX_ORIGIN_CENTER; ovAlignment.leftOffset = -ulx; }
++                    if (lrx > 1080) { ovAlignment.rightOrigin = G_EX_ORIGIN_RIGHT; ovAlignment.rightOffset = -lrx + 32; }
++                    else if ((lrx >= 540) && (lrx <= 740)) { ovAlignment.rightOrigin = G_EX_ORIGIN_CENTER; ovAlignment.rightOffset = -lrx; }
++                    if (uly < 200) { ovAlignment.topOffset = -uly; }
++                    else if ((uly >= 400) && (uly <= 560)) { ovAlignment.topOffset = 480 - uly; }
++                    if (lry > 760) { ovAlignment.bottomOffset = 959 - lry; }
++                    else if ((lry >= 400) && (lry <= 560)) { ovAlignment.bottomOffset = 480 - lry; }
++
++                    FixedRect &topScissor = state->rdp->scissorRectStack[state->rdp->scissorStackSize - 1];
++                    const FixedRect savedScissor = topScissor;
++                    const uint16_t savedLeftOrigin = state->rdp->extended.scissorLeftOrigin;
++                    const uint16_t savedRightOrigin = state->rdp->extended.scissorRightOrigin;
++                    topScissor.ulx = 0;
++                    topScissor.uly = 0;
++                    topScissor.lrx = 1284;
++                    topScissor.lry = 960;
++                    state->rdp->extended.scissorLeftOrigin = G_EX_ORIGIN_LEFT;
++                    state->rdp->extended.scissorRightOrigin = G_EX_ORIGIN_RIGHT;
++                    state->updateDrawStatusAttribute(DrawAttribute::Scissor);
++
++                    state->rdp->drawTexRect(ulx, uly, lrx, lry, 0, uls, ult, dsdx, dtdy, false, ovAlignment);
++
++                    topScissor = savedScissor;
++                    state->rdp->extended.scissorLeftOrigin = savedLeftOrigin;
++                    state->rdp->extended.scissorRightOrigin = savedRightOrigin;
++                    state->updateDrawStatusAttribute(DrawAttribute::Scissor);
++                }
++                else if (w64Hud) {
++                    // HUD gracza w grze wieloosobowej (okna 2-4 graczy na caly ekran): sprite przesuwamy z dawnego srodka okna (hak gry zna jego numer ukladu)
++                    // na srodek nowego okna. Wspolrzedne wzgledem srodka ekranu (G_EX_ORIGIN_CENTER), wiec HUD zostaje w swoim oknie w kazdych proporcjach.
++                    // Tablice w cwiartkach pikseli ramki 4:3 (1280x960), indeks = numer ukladu: 1 lewa, 2 prawa, 3 gora, 4 dol, 5..8 cwiartki.
++                    static const int32_t oldCenterX[9] = { 0, 336, 940, 640, 640, 346, 935, 346, 935 };
++                    static const int32_t oldCenterY[9] = { 0, 480, 480, 268, 688, 272, 272, 684, 684 };
++                    static const int32_t newCenterY[9] = { 0, 480, 480, 240, 722, 240, 240, 722, 722 };
++                    static const int32_t column[9] = { 0, -1, 1, 0, 0, -1, 1, -1, 1 };   // -1 lewa kolumna, 0 cala szerokosc, +1 prawa kolumna
++                    const int32_t screenW4Raw = w64_hud_w4;
++                    const int32_t screenW4 = std::clamp<int32_t>(screenW4Raw, 1280, 4000);
++                    ExtendedAlignment hudAlignment;
++                    hudAlignment.leftOrigin = G_EX_ORIGIN_CENTER;
++                    hudAlignment.rightOrigin = G_EX_ORIGIN_CENTER;
++                    hudAlignment.leftOffset = column[w64HudLayout] * (screenW4 / 4) - (w64Slot ? ((ulx + lrx) / 2) : oldCenterX[w64HudLayout]);
++                    hudAlignment.rightOffset = hudAlignment.leftOffset;
++                    // Przesuniecie w pionie zaokraglone do wielokrotnosci 4 (caly piksel N64): RDP::drawRect przy uly nie bedacym wielokrotnoscia 4 przesuwa teksture o wiersz
++                    // (vFractionOffset), co obcinalo gorne wiersze tekstu HUD w dolnych oknach.
++                    hudAlignment.topOffset = ((newCenterY[w64HudLayout] - oldCenterY[w64HudLayout] + 2) >> 2) << 2;
++                    hudAlignment.bottomOffset = hudAlignment.topOffset;
++
++                    // Scissor 4:3 przycinalby sprite do srodka ekranu - poszerzamy go do bokow okna (jak przy sprite'ach na caly ekran).
++                    FixedRect &topScissor = state->rdp->scissorRectStack[state->rdp->scissorStackSize - 1];
++                    const FixedRect savedScissor = topScissor;
++                    const uint16_t savedLeftOrigin = state->rdp->extended.scissorLeftOrigin;
++                    const uint16_t savedRightOrigin = state->rdp->extended.scissorRightOrigin;
++                    topScissor.ulx = 0;
++                    topScissor.uly = 0;
++                    topScissor.lrx = 1284;
++                    topScissor.lry = 960;
++                    state->rdp->extended.scissorLeftOrigin = G_EX_ORIGIN_LEFT;
++                    state->rdp->extended.scissorRightOrigin = G_EX_ORIGIN_RIGHT;
++                    state->updateDrawStatusAttribute(DrawAttribute::Scissor);
++
++                    state->rdp->drawTexRect(ulx, uly, lrx, lry, 0, uls, ult, dsdx, dtdy, false, hudAlignment);
++
++                    topScissor = savedScissor;
++                    state->rdp->extended.scissorLeftOrigin = savedLeftOrigin;
+                     state->rdp->extended.scissorRightOrigin = savedRightOrigin;
+                     state->updateDrawStatusAttribute(DrawAttribute::Scissor);
+                 }

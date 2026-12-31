@@ -1,0 +1,88 @@
+--- a/ultramodern/src/events.cpp
++++ b/ultramodern/src/events.cpp
+@@ -172,6 +172,9 @@
+ }
+ 
+ uint64_t total_vis = 0;
++// Wipeout64Recompiled: zmienna czestotliwosc watku VI (domyslnie 60 Hz = jak dotad). Ustawiana przez ultramodern::set_vi_rate (limit FPS w launcherze).
++static std::atomic_uint32_t w64_vi_rate_req{60};
++void ultramodern::set_vi_rate(uint32_t hz) { w64_vi_rate_req.store(hz < 20 ? 20 : (hz > 1000 ? 1000 : hz)); }
+ 
+ 
+ extern std::atomic_bool exited;
+@@ -187,10 +190,19 @@
+     using namespace std::chrono_literals;
+ 
+     int remaining_retraces = 1;
++    // Wipeout64Recompiled: zegar VI z punktem odniesienia (zmiana czestotliwosci w trakcie dziala bez skoku licznika).
++    uint32_t w64_rate = 60; uint64_t w64_base_total = 0; std::chrono::microseconds w64_base_us{0}; uint64_t w64_ai_sent = 0; bool w64_ai_init = false;
+ 
+     while (!exited) {
++        {
++            const uint32_t req = w64_vi_rate_req.load();
++            if (req != w64_rate) {
++                w64_base_us = std::chrono::duration_cast<std::chrono::microseconds>(ultramodern::time_since_start());
++                w64_base_total = total_vis; w64_rate = req; w64_ai_init = false;
++            }
++        }
+         // Determine the next VI time (more accurate than adding 16ms each VI interrupt)
+-        auto next = ultramodern::get_start() + (total_vis * 1000000us) / (60 * ultramodern::get_speed_multiplier());
++        auto next = ultramodern::get_start() + w64_base_us + ((total_vis - w64_base_total) * 1000000us) / (w64_rate * ultramodern::get_speed_multiplier());
+         //if (next > std::chrono::high_resolution_clock::now()) {
+         //    printf("Sleeping for %" PRIu64 " us to get from %" PRIu64 " us to %" PRIu64 " us \n",
+         //        (next - std::chrono::high_resolution_clock::now()) / 1us,
+@@ -207,7 +219,7 @@
+         ultramodern::sleep_until(next);
+         auto time_now = ultramodern::time_since_start();
+         // Calculate how many VIs have passed
+-        uint64_t new_total_vis = (time_now * (60 * ultramodern::get_speed_multiplier()) / 1000ms) + 1;
++        uint64_t new_total_vis = w64_base_total + ((time_now - w64_base_us) * (w64_rate * ultramodern::get_speed_multiplier()) / 1000ms) + 1;
+         if (new_total_vis > total_vis + 1) {
+             //printf("Skipped % " PRId64 " frames in VI interupt thread!\n", new_total_vis - total_vis - 1);
+         }
+@@ -220,13 +232,13 @@
+             odd = !odd;
+         }
+ 
+-        // Queue a screen update for the graphics thread with the current VI register state.
+-        // Doing this before the VI update is equivalent to updating the screen after the previous frame's scanout finished.
+-        events_context.action_queue.enqueue(ScreenUpdateAction{ events_context.vi.regs });
+-
+         // Update VI registers and swap VI modes.
+         events_context.vi.update_vi();
+ 
++        // Wipeout64Recompiled: rejestry VI do wyswietlenia pobieramy PO aktualizacji - ekran pokazuje bufor ustawiony ostatnim osViSwapBuffer (tak jak konsola),
++        // a nie bufor sprzed jednego przerwania, do ktorego gra juz mogla zaczac rysowac nastepna klatke.
++        events_context.action_queue.enqueue(ScreenUpdateAction{ events_context.vi.regs });
++
+         // If the game has started, handle sending VI and AI events.
+         if (ultramodern::is_game_started()) {
+             remaining_retraces--;
+@@ -242,7 +254,16 @@
+                 remaining_retraces = cur_state->retrace_count;
+             }
+             if (events_context.ai.mq != NULLPTR) {
+-                enqueue_external_message_droppable(events_context.ai.mq, events_context.ai.msg);
++                if (w64_rate == 60) {
++                    enqueue_external_message_droppable(events_context.ai.mq, events_context.ai.msg);
++                } else {
++                    // Wipeout64Recompiled: przerwania audio zawsze 60 na sekunde, niezaleznie od czestotliwosci VI (inaczej audio i jego zadania szlyby za szybko/wolno).
++                    const uint64_t ai_due = time_now * (60 * ultramodern::get_speed_multiplier()) / 1000ms;
++                    if (!w64_ai_init || ai_due > w64_ai_sent + 3) { w64_ai_sent = ai_due > 0 ? ai_due - 1 : 0; w64_ai_init = true; }
++                    for (int k = 0; k < 3 && w64_ai_sent < ai_due; k++, w64_ai_sent++) {
++                        enqueue_external_message_droppable(events_context.ai.mq, events_context.ai.msg);
++                    }
++                }
+             }
+         }
+ 
+--- a/ultramodern/include/ultramodern/ultramodern.hpp
++++ b/ultramodern/include/ultramodern/ultramodern.hpp
+@@ -90,6 +90,7 @@
+ // Graphics
+ uint32_t get_target_framerate(uint32_t original);
+ uint32_t get_display_refresh_rate();
++void set_vi_rate(uint32_t hz);   // Wipeout64Recompiled: czestotliwosc watku VI (domyslnie 60)
+ float get_resolution_scale();
+ void trigger_config_action();
+ 

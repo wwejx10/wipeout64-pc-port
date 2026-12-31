@@ -795,7 +795,7 @@ Legenda pewności opisu: **V** = przeczytane w kodzie, **I** = wywnioskowane (na
 | 800716D0 |  | 194 | 3 | - | 8001CFAC | 800721A0 | g_numPlayers:r, g_ship_p1:r, g_ship_p2:r, g_shipArray:r, 800F4860:r |  |
 | 800719D8 |  | 305 | 4 | - | 800700F0 | 80071E9C | 800AD048:rw, g_numPlayers:r, g_ship_p1:r, g_soundOff:r, g_skyDlWrite:rw |  |
 | 80071E9C |  | 193 | 3 | - | 800199B0, 80019CE0, 80019E2C, 800719D8, VecSet3 | 80044B58 | 800AD054:w, 800AD048:w, g_shipArray:r, 800A0F34:rw, g_dlWrite:r, g_skyDlWrite:rw |  |
-| 800721A0 |  | 81 | 2 | T | 800716D0 | RaceUpdate | g_ship_p1:r, 800AD058:w, 800AD05C:w, 800AD060:w |  |
+| 800721A0 |  | 81 | 2 | T | 800716D0 | RaceUpdate | g_ship_p1:r, 800AD058:w, 800AD05C:w, 800AD060:w | [V, doc 84 §13bp] Buduje statyczną wstęgę płomienia silnika w układzie lokalnym statku (punkty A/B, 15 statków) i woła `800716D0`; to nie jest historia pozycji. |
 
 ## libm (800722E4) – Arytmetyka 64-bit, biblioteka matematyczna
 

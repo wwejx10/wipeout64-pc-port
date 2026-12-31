@@ -103,13 +103,22 @@ RT64::UserConfiguration::InternalColorFormat to_rt64(ultramodern::renderer::High
     }
 }
 
+extern "C" double w64_opt_res_multiplier();
 void set_application_user_config(RT64::Application* application, const ultramodern::renderer::GraphicsConfig& config) {
     switch (config.res_option) {
         default:
-        case ultramodern::renderer::Resolution::Auto:
-            application->userConfig.resolution = RT64::UserConfiguration::Resolution::WindowIntegerScale;
+        case ultramodern::renderer::Resolution::Auto: {
+            const double w64_mult = w64_opt_res_multiplier();   // main.cpp: > 0 = "natywna x2" (renderowanie w 2x wyzszej rozdzielczosci)
+            if (w64_mult > 0.0) {
+                application->userConfig.resolution = RT64::UserConfiguration::Resolution::Manual;
+                application->userConfig.resolutionMultiplier = w64_mult;
+            }
+            else {
+                application->userConfig.resolution = RT64::UserConfiguration::Resolution::WindowIntegerScale;
+            }
             application->userConfig.downsampleMultiplier = 1;
             break;
+        }
         case ultramodern::renderer::Resolution::Original:
             application->userConfig.resolution = RT64::UserConfiguration::Resolution::Manual;
             application->userConfig.resolutionMultiplier = std::max(config.ds_option, 1);
@@ -248,6 +257,10 @@ w64::renderer::RT64Context::RT64Context(uint8_t* rdram, ultramodern::renderer::W
     app->userConfig.developerMode = debug;
     // Force gbi depth branches to prevent LODs from kicking in.
     app->enhancementConfig.f3dex.forceBranch = true;
+    // Wipeout 64 sklada klatke z 7 zadan graficznych (tlo, tor, 2D...). Tryb SkipBuffering pokazuje bufor, ktory ostatnio rysowano - czyli takze niedokonczona klatke, gdy
+    // prezentacja przypadnie miedzy zadaniami (miganie toru/HUD, szczegolnie przy > 60 klatkach/s lub klatce dluzszej niz 1/60 s). Tryb Console pokazuje bufor wskazany przez VI,
+    // a ten (po osViSwapBuffer) jest zawsze kompletny.
+    app->enhancementConfig.presentation.mode = RT64::EnhancementConfiguration::Presentation::Mode::Console;
     // Scale LODs based on the output resolution.
     app->enhancementConfig.textureLOD.scale = true;
     // Pick an API if the user has set an override.

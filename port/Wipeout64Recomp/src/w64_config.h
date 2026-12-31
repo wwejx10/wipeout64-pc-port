@@ -50,11 +50,14 @@ struct Player {
     std::vector<std::string> bind[IN_COUNT];  // tokeny: kb:<nazwa klawisza SDL>, pad:<przycisk SDL>, axis:<os SDL>+|-
 };
 struct Config {
-    int fps = 60;                 // 30 albo 60
+    int fps = 60;                 // limit klatek na sekunde: 35..360 albo 0 = bez limitu (starsze wartosci 1..34 -> 35)
+    bool vsync = true;            // synchronizacja pionowa (wylaczona: plik novsync.txt obok gry tworzony przez silnik przy starcie)
+    bool classic_pacing = false;  // true = stary sposob (co druga klatka logika, rysowanie 60 Hz); domyslnie logika 30 Hz liczona wg rzeczywistego czasu
     std::string renderer = "auto"; // auto | vulkan | d3d12
-    int res_h = 720;              // wysokosc okna: 480/720/1080/1440/2160 (16:9); wewnetrzna rozdzielczosc dobiera sie sama (calkowita wielokrotnosc 240 linii)
+    int res_h = 720;              // tryb 2: wysokosc renderowania obrazu 480/720/1080/1440/2160 (16:9); obraz jest skalowany do ekranu/okna
+    int res_mode = 0;             // 0 = natywna (rozdzielczosc ekranu/okna), 1 = natywna x2 (renderowanie w 2x wyzszej rozdzielczosci), 2 = stala wysokosc renderowania (res_h)
     int draw_sections = 25;       // sekcje toru (oryginal: 1P 22, 4P 10)
-    int far_scenery = 200;        // zasieg terenu/obiektow wokol toru w % (100 = jak w grze, 200 = domyslnie; tylko 1 gracz; czytane przez haka w func_8001A560 przez w64_cheat(101))
+    int far_scenery = 200;        // zasieg terenu/obiektow wokol toru w % (100 = jak w grze, 200 = domyslnie; dla 2-4 graczy nadwyzka ponad 100 dzielona przez liczbe graczy; czytane przez haka w func_8001A560 przez w64_cheat(101))
     bool fullscreen = false;
     std::string rom;              // sciezka do ROM-u (pusta = baserom.z64 obok gry)
     bool autosave = true;         // automatyczny zapis (launcher: flaga autosave_off.txt)
@@ -130,8 +133,11 @@ inline bool load(Config& c, const char* path) {
         size_t eq = l.find('='); if (eq == std::string::npos) continue;
         std::string k = trim(l.substr(0, eq)), v = trim(l.substr(eq + 1));
         if (sec == "video") {
-            if (k == "fps") c.fps = std::atoi(v.c_str()) == 30 ? 30 : 60;
+            if (k == "fps") { const int f = std::atoi(v.c_str()); c.fps = (f == 0) ? 0 : (f >= 1 && f <= 360) ? (f < 35 ? 35 : f) : 60; }
+            else if (k == "vsync") c.vsync = std::atoi(v.c_str()) != 0;
+            else if (k == "classic_pacing") c.classic_pacing = std::atoi(v.c_str()) != 0;
             else if (k == "renderer") c.renderer = v;
+            else if (k == "res_mode") c.res_mode = std::clamp(std::atoi(v.c_str()), 0, 2);
             else if (k == "resolution") { int v2 = std::atoi(v.c_str()); if (v2 >= 240 && v2 <= 4320) c.res_h = v2; }
             else if (k == "draw_sections") c.draw_sections = std::clamp(std::atoi(v.c_str()), 5, 35);
             else if (k == "far_scenery") c.far_scenery = std::clamp(std::atoi(v.c_str()), 100, 300);
@@ -156,7 +162,7 @@ inline bool load(Config& c, const char* path) {
 inline bool save(const Config& c, const char* path) {
     FILE* f = std::fopen(path, "wb");
     if (!f) return false;
-    std::fprintf(f, "; Wipeout 64 Recompiled - konfiguracja (edytowana przez launcher)\n[video]\nfps=%d\nrenderer=%s\nresolution=%d\ndraw_sections=%d\nfar_scenery=%d\nfullscreen=%d\n", c.fps, c.renderer.c_str(), c.res_h, c.draw_sections, c.far_scenery, c.fullscreen ? 1 : 0);
+    std::fprintf(f, "; Wipeout 64 Recompiled - konfiguracja (edytowana przez launcher)\n[video]\nfps=%d\nvsync=%d\nclassic_pacing=%d\nrenderer=%s\nres_mode=%d\nresolution=%d\ndraw_sections=%d\nfar_scenery=%d\nfullscreen=%d\n", c.fps, c.vsync ? 1 : 0, c.classic_pacing ? 1 : 0, c.renderer.c_str(), c.res_mode, c.res_h, c.draw_sections, c.far_scenery, c.fullscreen ? 1 : 0);
     std::fprintf(f, "\n[game]\nrom=%s\nfast_start=%d\n", c.rom.c_str(), c.fast_start ? 1 : 0);
     std::fprintf(f, "\n[save]\nautosave=%d\nautoload=%d\n", c.autosave ? 1 : 0, c.autoload ? 1 : 0);
     for (int k = 0; k < 4; k++) {

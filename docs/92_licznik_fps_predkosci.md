@@ -1,5 +1,7 @@
 # 92. Licznik FPS i prędkości na ekranie (v1.3)
 
+> **Stan w v1.4:** licznik prędkości statku (`speedmeter`, napis `SPD`) został **usunięty** na prośbę użytkownika (opcja, klucz i kod haka); zostaje licznik FPS (`fpsmeter`). Poniższy opis dotyczy v1.3 i jest zachowany jako dokumentacja techniki (rysowanie czcionką gry w HUD-zie). Zmiany dla 2–4 graczy: doc 99 §3, doc 100 §5.
+
 Legenda: [V] odczytane z kodu / zmierzone, [I] wniosek, [?] nieustalone, [N] nie testowane w grze.
 
 ## Co to jest

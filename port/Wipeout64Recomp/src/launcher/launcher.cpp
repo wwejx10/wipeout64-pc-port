@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -36,29 +37,28 @@ struct I18n { const char* pl; const char* en; const char* uk; };
 static const I18n kI18n[] = {
     {"Siła wibracji", "Rumble strength", "Сила вібрації"},
     {"Test", "Test", "Тест"},
-    {"Siła wibracji pada. Gra domyślnie używa pełnej siły (100%), suwak pozwala ja zmniejszyć.", "Pad rumble strength. The game uses full strength (100%) by default; the slider lets you reduce it.", "Сила вібрації геймпада. За замовчуванням гра використовує повну силу (100%), повзунок дозволяє її зменшити."},
-    {"Wibruje padem tego gracza z ustawiona siła.", "Rumbles this player's pad at the set strength.", "Вібрує геймпадом цього гравця із заданою силою."},
+    {"Siła wibracji. Oryginał: 100%.", "Rumble strength. Original: 100%.", "Сила вібрації. Оригінал: 100%."},
+    {"Testowa wibracja pada.", "Test rumble of the pad.", "Тестова вібрація геймпада."},
     {"Brak pada do testu.", "No pad to test.", "Немає геймпада для тесту."},
     {"Ten pad nie obsługuje wibracji.", "This pad does not support rumble.", "Цей геймпад не підтримує вібрацію."},
-    {"Zapisuje postęp gry automatycznie, bez ręcznego zapisu w menu gry.", "Saves your progress automatically, without saving manually in the game menu.", "Автоматично зберігає прогрес, без ручного збереження в меню гри."},
-    {"Po starcie gry automatycznie wczytuje ostatni zapis, bez przechodzenia przez menu.", "Automatically loads the last save when the game starts, without going through the menu.", "Після запуску гри автоматично завантажує останнє збереження, минаючи меню."},
+    {"Zapisuje postęp automatycznie. Oryginał: zapis ręczny w menu.", "Saves progress automatically. Original: manual save in the menu.", "Зберігає прогрес автоматично. Оригінал: ручне збереження в меню."},
+    {"Wczytuje ostatni zapis przy starcie gry. Oryginał: wczytanie ręczne w menu.", "Loads the last save when the game starts. Original: manual load in the menu.", "Завантажує останнє збереження під час запуску гри. Оригінал: ручне завантаження в меню."},
     {"60 FPS to płynna wersja z interpolacja klatek. 30 FPS to oryginalna liczba klatek gry.", "60 FPS is the smooth version with frame interpolation. 30 FPS is the original frame rate of the game.", "60 FPS — плавна версія з інтерполяцією кадрів. 30 FPS — оригінальна частота кадрів гри."},
-    {"Interfejs graficzny. Auto wybiera najlepszy, Vulkan lub D3D12 wymusza konkretny.", "Graphics API. Auto picks the best one, Vulkan or D3D12 forces a specific one.", "Графічний інтерфейс. Auto обирає найкращий, Vulkan або D3D12 вмикає конкретний."},
-    {"Wysokość obrazu gry w pikselach (rozmiar okna).", "Height of the game image in pixels (window size).", "Висота зображення гри в пікселях (розмір вікна)."},
-    {"Uruchamia grę na pełnym ekranie. W grze Alt+Enter lub F11 przełącza tryb.", "Starts the game in fullscreen. In the game, Alt+Enter or F11 toggles the mode.", "Запускає гру на повний екран. У грі Alt+Enter або F11 перемикає режим."},
-    {"Ile sekcji toru jest rysowanych naraz. Więcej = dalszy widok, ale niższa wydajność.", "How many track sections are drawn at once. More = longer view distance but lower performance.", "Скільки секцій траси малюється одночасно. Більше = далі видно, але нижча продуктивність."},
-    {"Wibracje pada (Rumble Pak) dla tego gracza.", "Pad rumble (Rumble Pak) for this player.", "Вібрація геймпада (Rumble Pak) для цього гравця."},
-    {"Ponownie wyszukuje podłączone pady.", "Searches for connected pads again.", "Знову шукає підключені геймпади."},
-    {"Pad przypisany do tego gracza. Automatyczny wybiera kolejny wolny pad.", "The pad assigned to this player. Automatic picks the next free pad.", "Геймпад, призначений цьому гравцеві. Автоматичний обирає наступний вільний."},
-    {"Przywraca domyślne przypisania wszystkich przycisków tego gracza.", "Restores the default bindings of all buttons for this player.", "Відновлює стандартні призначення всіх кнопок цього гравця."},
-    {"Usuwa przypisane klawisze klawiatury tego gracza.", "Removes the keyboard keys assigned to this player.", "Видаляє клавіші клавіатури, призначені цьому гравцеві."},
-    {"Zakładka Kody zostaje widoczna po ponownym uruchomieniu launchera, bez wpisywania kodu.", "The Cheats tab stays visible after restarting the launcher, without entering the code again.", "Вкладка «Коди» залишається видимою після перезапуску лаунчера, без повторного введення коду."},
-    {"Klawisze, które w wyścigu nadają wybranemu graczowi wybrana broń.", "Keys that give the chosen player the chosen weapon during a race.", "Клавіші, що в гонці дають вибраному гравцеві вибрану зброю."},
+    {"Interfejs graficzny. Auto wybiera najlepszy.", "Graphics API. Auto picks the best one.", "Графічний інтерфейс. Авто обирає найкращий."},
+    {"Gra na pełnym ekranie. W grze Alt+Enter lub F11 przełącza tryb.", "Runs the game fullscreen. In game, Alt+Enter or F11 toggles the mode.", "Гра на повному екрані. У грі Alt+Enter або F11 перемикає режим."},
+    {"Ile sekcji toru rysuje się naraz. Oryginał: 1 gracz 20-22, 2 graczy 18, 3 graczy 14, 4 graczy 10.", "How many track sections are drawn at once. Original: 1 player 20-22, 2 players 18, 3 players 14, 4 players 10.", "Скільки секцій траси малюється одночасно. Оригінал: 1 гравець 20-22, 2 гравці 18, 3 гравці 14, 4 гравці 10."},
+    {"Wibracje pada tego gracza (Rumble Pak).", "Rumble of this player's pad (Rumble Pak).", "Вібрація геймпада цього гравця (Rumble Pak)."},
+    {"Wyszukuje podłączone pady.", "Searches for connected pads.", "Шукає підключені геймпади."},
+    {"Pad tego gracza. Automatycznie: kolejny wolny pad.", "This player's pad. Automatic: the next free pad.", "Геймпад цього гравця. Автоматично: наступний вільний геймпад."},
+    {"Przywraca domyślne przyciski tego gracza.", "Restores this player's default buttons.", "Відновлює стандартні кнопки цього гравця."},
+    {"Usuwa klawisze klawiatury tego gracza.", "Removes this player's keyboard keys.", "Видаляє клавіші клавіатури цього гравця."},
+    {"Zakładka Kody pozostaje widoczna po restarcie launchera.", "The Cheats tab stays visible after restarting the launcher.", "Вкладка Коди залишається видимою після перезапуску лаунчера."},
+    {"Klawisze dające graczowi wybraną broń.", "Keys that give a player the chosen weapon.", "Клавіші, що дають гравцеві вибрану зброю."},
     {"Język interfejsu launchera.", "Launcher interface language.", "Мова інтерфейсу лаунчера."},
-    {"Plik ROM używany do uruchamiania gry (ten sam co w setupie).", "The ROM file used to run the game (the same one as in setup).", "Файл ROM, який використовується для запуску гри (той самий, що в налаштуванні)."},
+    {"Plik ROM, z którego działa gra.", "The ROM file the game runs from.", "Файл ROM, з якого працює гра."},
     {"Buduje grę od nowa z pliku ROM (wymaga internetu).", "Rebuilds the game from the ROM file (requires internet).", "Збирає гру заново з файлу ROM (потрібен інтернет)."},
-    {"Zapisuje ustawienia do pliku konfiguracji.", "Saves the settings to the configuration file.", "Зберігає налаштування у файл конфігурації."},
-    {"Przywraca wszystkie ustawienia launchera do wartości domyślnych.", "Restores all launcher settings to their defaults.", "Відновлює всі налаштування лаунчера до стандартних."},
+    {"Zapisuje ustawienia.", "Saves the settings.", "Зберігає налаштування."},
+    {"Przywraca ustawienia domyślne.", "Restores the default settings.", "Відновлює стандартні налаштування."},
     {"Zapisuje ustawienia i uruchamia grę.", "Saves the settings and starts the game.", "Зберігає налаштування і запускає гру."},
     {"Nie można zapisać w64_config.ini", "Cannot write w64_config.ini", "Не вдається записати w64_config.ini"},
     {"(brak)", "(none)", "(немає)"},
@@ -80,6 +80,7 @@ static const I18n kI18n[] = {
     {"Nie można zapisać ", "Cannot write ", "Не вдається записати "},
     {"Zapisano baserom.z64 w folderze projektu.\n", "Saved baserom.z64 in the project folder.\n", "Збережено baserom.z64 у папці проєкту.\n"},
     {"\nAnulowano.\n", "\nCancelled.\n", "\nСкасовано.\n"},
+    {"\nPełny log setupu: ", "\nFull setup log: ", "\nПовний журнал налаштування: "},
     {"Nie znaleziono ", "Not found: ", "Не знайдено: "},
     {". Szukano w: tools\\ oraz ..\\N64Recomp\\build\\Release.", ". Searched in: tools\\ and ..\\N64Recomp\\build\\Release.", ". Шукали в: tools\\ та ..\\N64Recomp\\build\\Release."},
     {"Brak wipeout64.toml / wipeout64.syms.toml w folderze projektu.", "Missing wipeout64.toml / wipeout64.syms.toml in the project folder.", "Відсутні wipeout64.toml / wipeout64.syms.toml у папці проєкту."},
@@ -141,11 +142,14 @@ static const I18n kI18n[] = {
     {"Uwaga: ten sam klawisz jest przypisany też innemu graczowi - obaj beda reagowac.", "Warning: the same key is also assigned to another player - both will react.", "Увага: та сама клавіша призначена також іншому гравцеві — реагуватимуть обидва."},
     {"30 FPS (oryginał)", "30 FPS (original)", "30 FPS (оригінал)"},
     {"Płynność", "Frame rate", "Частота кадрів"},
-    {"Rozdzielczość okna", "Window resolution", "Роздільна здатність вікна"},
+    {"Rozdzielczość", "Resolution", "Роздільна здатність"},
+    {"Natywna (ekran)", "Native (screen)", "Рідна (екран)"},
+    {"Natywna x2", "Native x2", "Рідна x2"},
+    {"Rozdzielczość renderowania obrazu. Oryginał: 320x240. Natywna: jak ekran, x2: dwa razy wyższa.", "Image rendering resolution. Original: 320x240. Native: same as the screen, x2: twice as high.", "Роздільна здатність відтворення зображення. Оригінал: 320x240. Рідна: як екран, x2: удвічі вища."},
     {"Pełny ekran", "Fullscreen", "Повний екран"},
     {"Dystans rysowania toru", "Track draw distance", "Дальність малювання траси"},
     {"Zasięg terenu i obiektów wokół toru", "Terrain and objects range around the track", "Дальність місцевості та об'єктів навколо траси"},
-    {"Jak daleko od toru gra rysuje scenerię: budynki, skały, drzewa i inne obiekty tła. 100% = jak w oryginale (ok. 16 sekcji toru), 200% = domyślnie. Działa tylko w grze dla 1 gracza, po uruchomieniu gry z launchera. Więcej = więcej obiektów i niższa wydajność. Przy 250-300% na gęstych torach (3, 5, 6) lista obiektów może się przepełnić i pojedyncze najdalsze obiekty zostaną pominięte.", "How far from the track the game draws scenery: buildings, rocks, trees and other background objects. 100% = as in the original (about 16 track sections), 200% = default. Works in 1-player games only, after starting the game from the launcher. More = more objects and lower performance. At 250-300% on dense tracks (3, 5, 6) the object list can overflow and a few of the farthest objects are skipped.", "Як далеко від траси гра малює оточення: будівлі, скелі, дерева та інші об'єкти фону. 100% = як в оригіналі (близько 16 секцій траси), 200% = за замовчуванням. Працює лише в грі для 1 гравця, після запуску гри з лаунчера. Більше = більше об'єктів і нижча продуктивність. При 250-300% на щільних трасах (3, 5, 6) список об'єктів може переповнитися, і окремі найдальші об'єкти буде пропущено."},
+    {"Jak daleko od toru gra rysuje scenerię (budynki, skały, drzewa). Oryginał: 100%. W grze wieloosobowej przyrost ponad 100% jest dzielony przez liczbę graczy.", "How far from the track the game draws scenery (buildings, rocks, trees). Original: 100%. In multiplayer the increase above 100% is divided by the number of players.", "Як далеко від траси гра малює оточення (будівлі, скелі, дерева). Оригінал: 100%. У грі для кількох гравців приріст понад 100% ділиться на кількість гравців."},
     {"Wybierz ROM Wipeout 64", "Select the Wipeout 64 ROM", "Виберіть ROM Wipeout 64"},
     {"Plik ROM (Wipeout 64 USA Rev 0)", "ROM file (Wipeout 64 USA Rev 0)", "Файл ROM (Wipeout 64 USA Rev 0)"},
     {"Zmień...", "Change...", "Змінити..."},
@@ -161,23 +165,24 @@ static const I18n kI18n[] = {
     {"SI: bez broni", "AI: no weapons", "ШІ: без зброї"},
     {"Przeciwnicy sterowani przez SI nie strzelają, ale jeżdżą.", "AI-controlled opponents do not fire but still race.", "Суперники, керовані ШІ, не стріляють, але їдуть."},
     {"Mnożnik prędkości", "Speed multiplier", "Множник швидкості"},
-    {"Zwiększa prędkość statku gracza. Przy dużych wartościach statek może przenikać przez ściany.", "Increases the player's ship speed. At high values the ship may pass through walls.", "Збільшує швидкість корабля гравця. За великих значень корабель може проходити крізь стіни."},
+    {"Zwiększa prędkość statków graczy. Przy dużych wartościach statek może przenikać przez ściany.", "Increases the players' ship speed. At high values the ship may pass through walls.", "Збільшує швидкість кораблів гравців. За великих значень корабель може проходити крізь стіни."},
     {"Wolna kamera", "Free camera", "Вільна камера"},
-    {"W wyścigu klawisz włącza kamerę, którą latasz swobodnie po torze. Klawisze ustawisz przyciskiem poniżej.", "In a race a key switches to a camera you fly freely around the track. Set the keys with the button below.", "У гонці клавіша вмикає камеру, якою ви вільно літаєте по трасі. Клавіші налаштовуються кнопкою нижче."},
+    {"Kamera latająca swobodnie po torze. W grze wieloosobowej zastępuje widok gracza 1.", "A camera that flies freely around the track. In multiplayer it replaces player 1's view.", "Камера, що вільно літає трасою. У грі для кількох гравців замінює вигляд гравця 1."},
     {"Klawisze wolnej kamery...", "Free camera keys...", "Клавіші вільної камери..."},
     {"Klawisze wolnej kamery", "Free camera keys", "Клавіші вільної камери"},
     {"Pula losowych broni", "Random weapon pool", "Пул випадкової зброї"},
     {"Phantom Pain", "Phantom Pain", "Phantom Pain"},
-    {"Wszyscy kierowcy SI jeżdżą statkami Piranha II: wygląd, parametry jazdy i broń drużynowa (Stealth).", "All AI drivers race in Piranha II ships: looks, handling and team weapon (Stealth).", "Усі водії ШІ їздять на кораблях Piranha II: вигляд, характеристики та командна зброя (Stealth)."},
+    {"Wszyscy kierowcy SI jeżdżą Piranha II (wygląd, jazda, broń Stealth).", "All AI drivers race in Piranha II (looks, handling, Stealth weapon).", "Усі водії ШІ їздять на Piranha II (вигляд, їзда, зброя Stealth)."},
     {"Zasięg rysowania statków", "Ship draw range", "Дальність малювання кораблів"},
     {"zawsze", "always", "завжди"},
     {"Licznik FPS", "FPS counter", "Лічильник FPS"},
-    {"Pokazuje na ekranie w wyścigu aktualną liczbę klatek na sekundę (napis FPS). Wyświetlany czcionką gry razem z interfejsem, więc znika, gdy interfejs jest schowany (wolna kamera). Położenie można zmienić w w64_launcher.ini, sekcja [cheats]: metx= i mety= (współrzędne 1-320 i 1-240, 0 = domyślne).", "Shows the current frames per second on screen during a race (FPS text). Drawn with the game's font together with the HUD, so it disappears when the HUD is hidden (free camera). The position can be changed in w64_launcher.ini, [cheats] section: metx= and mety= (coordinates 1-320 and 1-240, 0 = default).", "Показує під час гонки поточну кількість кадрів за секунду (напис FPS). Малюється шрифтом гри разом з інтерфейсом, тому зникає, коли інтерфейс схований (вільна камера). Положення можна змінити в w64_launcher.ini, розділ [cheats]: metx= і mety= (координати 1-320 та 1-240, 0 = типово)."},
-    {"Licznik prędkości statku", "Ship speed counter", "Лічильник швидкості корабля"},
-    {"Pokazuje na ekranie w wyścigu prędkość statku gracza 1 (napis SPD, jednostki gry: długość wektora prędkości, nie km/h). Rysowany razem z interfejsem.", "Shows player 1's ship speed on screen during a race (SPD text, game units: length of the velocity vector, not km/h). Drawn together with the HUD.", "Показує під час гонки швидкість корабля гравця 1 (напис SPD, одиниці гри: довжина вектора швидкості, не км/год). Малюється разом з інтерфейсом."},
+    {"Limit FPS", "FPS limit", "Обмеження FPS"},
+    {"bez limitu", "unlimited", "без обмеження"},
+    {"Synchronizacja pionowa (V-Sync)", "Vertical sync (V-Sync)", "Вертикальна синхронізація (V-Sync)"},
+    {"Pokazuje liczbę klatek na sekundę w wyścigu. Położenie: metx= i mety= w sekcji [cheats] pliku w64_launcher.ini.", "Shows frames per second during a race. Position: metx= and mety= in the [cheats] section of w64_launcher.ini.", "Показує кількість кадрів за секунду в гонці. Положення: metx= і mety= у розділі [cheats] файлу w64_launcher.ini."},
     {"Wybierz bronie...", "Choose weapons...", "Вибрати зброю..."},
     {"Bronie losowane po podniesieniu bonusu", "Weapons drawn from weapon pickups", "Зброя, що випадає з бонусів"},
-    {"Waga = szansa wypadnięcia broni z bonusu (0 = nie wypada, 10 = najczęściej). Dotyczy wszystkich statków, także SI. Co najmniej jedna waga musi być większa od 0.", "Weight = chance of a weapon dropping from a pickup (0 = never, 10 = most often). Applies to all ships, AI included. At least one weight must be above 0.", "Вага = шанс випадіння зброї з бонусу (0 = ніколи, 10 = найчастіше). Стосується всіх кораблів, зокрема ШІ. Принаймні одна вага має бути більшою за 0."},
+    {"Waga = szansa wypadnięcia broni z bonusu (0 = nigdy). Dotyczy też SI. Co najmniej jedna waga musi być większa od 0.", "Weight = chance of a weapon dropping from a pickup (0 = never). Applies to AI too. At least one weight must be above 0.", "Вага = шанс випадіння зброї з бонусу (0 = ніколи). Стосується й ШІ. Принаймні одна вага має бути більшою за 0."},
     {"Domyślna pula gry", "Game default pool", "Типовий пул гри"},
     {"Wszystkie", "All", "Усі"},
     {"Ustaw klawisze sterujące wolną kamerą. Domyślnie: F6 włącza, klawiatura numeryczna porusza, strzałki obracają, F7 chowa menu pauzy, interfejs i ikony broni, ponowne naciśnięcie je pokazuje.", "Set the keys that control the free camera. Default: F6 toggles, the numeric keypad moves, arrows rotate, F7 hides the pause menu, HUD and weapon icons; press it again to show them.", "Налаштуйте клавіші керування вільною камерою. За замовчуванням: F6 вмикає, цифрова клавіатура рухає, стрілки обертають, F7 ховає меню паузи, інтерфейс і значки зброї, повторне натискання показує їх."},
@@ -200,18 +205,18 @@ static const I18n kI18n[] = {
     {"Przechyl w prawo", "Roll right", "Нахил праворуч"},
     {"Klawisze wyboru broni...", "Weapon select keys...", "Клавіші вибору зброї..."},
     {"Klawisze wyboru broni", "Weapon select keys", "Клавіші вибору зброї"},
-    {"Przypisz klawisze i przyciski pada do poszczególnych broni dla każdego gracza.", "Assign keys and gamepad buttons to individual weapons for each player.", "Призначте клавіші та кнопки геймпада окремим видам зброї для кожного гравця."},
-    {"Czas na dojazd do checkpointu nigdy się nie kończy.", "The checkpoint timer never runs out.", "Час до наступного чекпойнта ніколи не закінчується."},
+    {"Klawisze i przyciski pada dla poszczególnych broni, osobno dla każdego gracza.", "Keys and pad buttons for individual weapons, separately for each player.", "Клавіші та кнопки геймпада для окремих видів зброї, окремо для кожного гравця."},
+    {"Czas na dojazd do checkpointu nigdy się nie kończy. Kod z oryginału.", "The checkpoint timer never runs out. Original cheat.", "Час до чекпойнта ніколи не закінчується. Код з оригіналу."},
     {"Odblokuj wszystkie challenge", "Unlock all challenges", "Розблокувати всі challenge"},
-    {"Odblokowuje wszystkie wyzwania (Race, Time Trial, Weapon i Super-Combo, razem ze złotymi) bez zaliczania poprzednich. Nie daje medali i nie zmienia zapisu. Po wyłączeniu stan wraca do wynikającego z medali.", "Unlocks all challenges (Race, Time Trial, Weapon and Super-Combo, including the gold ones) without completing the previous ones. Gives no medals and does not change the save. After turning it off the state returns to what your medals give.", "Відкриває всі випробування (Race, Time Trial, Weapon і Super-Combo, разом із золотими) без проходження попередніх. Не дає медалей і не змінює збереження. Після вимкнення стан повертається до того, що дають медалі."},
+    {"Odblokowuje wszystkie wyzwania (także złote) bez zaliczania poprzednich. Nie daje medali ani nie zmienia zapisu.", "Unlocks all challenges (including gold) without completing the previous ones. Gives no medals and does not change the save.", "Відкриває всі випробування (також золоті) без проходження попередніх. Не дає медалей і не змінює збереження."},
     {"Heaven or Hell", "Heaven or Hell", "Heaven or Hell"},
-    {"Każde otrzymane obrażenie niszczy statek: Twój i przeciwników. Jedno trafienie albo muśnięcie ściany i po wszystkim.", "Any damage destroys the ship, yours and your opponents'. One hit or a scrape against a wall and it's over.", "Будь-яка отримана шкода знищує корабель, твій і суперників. Одне влучання чи дотик до стіни, і все."},
+    {"Każde obrażenie niszczy statek (gracza i SI).", "Any damage destroys the ship (players' and AI).", "Будь-яка шкода знищує корабель (гравця і ШІ)."},
     {"Nieskończony autopilot", "Infinite autopilot", "Нескінченний автопілот"},
-    {"Autopilot nie wyłącza się po czasie (tylko u gracza).", "The autopilot never switches off (player only).", "Автопілот не вимикається за часом (лише у гравця)."},
+    {"Autopilot graczy nie wyłącza się po czasie.", "The players' autopilot never switches off.", "Автопілот гравців не вимикається за часом."},
     {"Tempo gry", "Game speed", "Темп гри"},
-    {"Zwalnia lub przyspiesza całą grę (100% = normalnie). Poniżej 100% to slow motion, powyżej przyspieszenie; przy dużych wartościach potrzebny jest mocny komputer.", "Slows down or speeds up the whole game (100% = normal). Below 100% is slow motion, above is fast forward; high values need a powerful PC.", "Сповільнює або прискорює всю гру (100% = нормально). Нижче 100% — слоу-мо, вище — прискорення; для великих значень потрібен потужний ПК."},
+    {"Zwalnia lub przyspiesza całą grę. Oryginał: 100%.", "Slows down or speeds up the whole game. Original: 100%.", "Сповільнює або прискорює всю гру. Оригінал: 100%."},
     {"Floor Hugger", "Floor Hugger", "Floor Hugger"},
-    {"Statki nigdy nie odrywają się od toru: grawitacja ciągnie je do powierzchni toru, także na skoczniach i garbach. Dotyczy wszystkich statków.", "Ships never leave the track: gravity pulls them to the track surface, also on jumps and bumps. Affects all ships.", "Кораблі ніколи не відриваються від траси: гравітація тягне їх до поверхні траси, також на трамплінах і горбах. Стосується всіх кораблів."},
+    {"Grawitacja zawsze ciągnie statki do toru, także na skoczniach.", "Gravity always pulls ships to the track, also on jumps.", "Гравітація завжди тягне кораблі до траси, також на трамплінах."},
     {"Ostateczny cheat", "Ultimate cheat", "Ультимативний чіт"},
     {"Przeznaczony wyłącznie dla największych hakerów, jacy kiedykolwiek chodzili po tym świecie. Jeśli musisz pytać, co robi, nie jesteś jeszcze gotowy.", "Intended solely for the greatest hackers who have ever walked this Earth. If you have to ask what it does, you are not ready yet.", "Призначений виключно для найбільших хакерів, які будь-коли ходили цією землею. Якщо тобі треба питати, що він робить, ти ще не готовий."},
     {"Szybki start", "Quick start", "Швидкий старт"},
@@ -224,13 +229,13 @@ static const I18n kI18n[] = {
     {"Odblokuj tor Velocitar", "Unlock Velocitar track", "Розблокувати трасу Velocitar"},
     {"Tryb nocny", "Night mode", "Нічний режим"},
     {"SI: bez ruchu", "AI: frozen", "ШІ: стоїть на місці"},
-    {"Tarcza statku nigdy się nie wyczerpuje.", "The ship's shield never runs out.", "Щит корабля ніколи не вичерпується."},
+    {"Tarcza statków graczy nigdy się nie wyczerpuje. Kod z oryginału.", "The players' ship shield never runs out. Original cheat.", "Щит кораблів гравців ніколи не вичерпується. Код з оригіналу."},
     {"Czas nadal się kończy, ale nie kończy to gry.", "The time still runs out, but it does not end the game.", "Час усе одно закінчується, але це не завершує гру."},
-    {"Po użyciu broni statek dostaje kolejną, losową.", "After using a weapon the ship gets another random one.", "Після використання зброї корабель отримує нову, випадкову."},
-    {"Bronie zadają dwukrotnie większe obrażenia (Cyclone).", "Weapons deal double damage (Cyclone).", "Зброя завдає подвійної шкоди (Cyclone)."},
-    {"Odblokowuje zespół Piranha II (statek bonusowy), bez zaliczania wyzwań.", "Unlocks the Piranha II team (bonus ship) without completing the challenges.", "Розблоковує корабель Piranha II без проходження випробувань."},
-    {"Odblokowuje tor Velocitar.", "Unlocks the Velocitar track.", "Розблоковує трасу Velocitar."},
-    {"Wyłącza niebo (skybox) w grze.", "Disables the sky (skybox) in the game.", "Вимикає небо (скайбокс) у грі."},
+    {"Po użyciu broni statek dostaje kolejną, losową. Kod z oryginału.", "After using a weapon the ship gets another random one. Original cheat.", "Після використання зброї корабель отримує нову, випадкову. Код з оригіналу."},
+    {"Bronie zadają dwukrotnie większe obrażenia. Kod z oryginału.", "Weapons deal double damage. Original cheat.", "Зброя завдає подвійної шкоди. Код з оригіналу."},
+    {"Odblokowuje zespół Piranha II bez zaliczania wyzwań. Kod z oryginału.", "Unlocks the Piranha II team without completing challenges. Original cheat.", "Розблоковує команду Piranha II без проходження випробувань. Код з оригіналу."},
+    {"Odblokowuje tor Velocitar. Kod z oryginału.", "Unlocks the Velocitar track. Original cheat.", "Розблоковує трасу Velocitar. Код з оригіналу."},
+    {"Wyłącza niebo (skybox).", "Disables the sky (skybox).", "Вимикає небо (скайбокс)."},
     {"Przeciwnicy sterowani przez SI stoją w miejscu.", "AI-controlled opponents stand still.", "Суперники, керовані ШІ, стоять на місці."},
     {"Wybór broni klawiszami", "Weapon select keys", "Вибір зброї клавішами"}
     ,{"Odblokowania", "Unlocks", "Розблокування"}, {"Bronie", "Weapons", "Зброя"}, {"Statek i wyścig", "Ship and race", "Корабель і перегони"}, {"Przeciwnicy (SI)", "Opponents (AI)", "Суперники (ШІ)"}, {"Świat i kamera", "World and camera", "Світ і камера"},
@@ -283,10 +288,12 @@ static const I18n kI18n[] = {
     {"Start", "Start", "Старт"},
     {"Kamera wsteczna (przytrzymaj) - dodatek portu.", "Rear-view camera (hold) - port addition.", "Камера заднього виду (утримуйте) - доповнення порту."},
     {"Liczba okrążeń", "Lap count", "Кількість кіл"},
-    {"Ustawia liczbę okrążeń wyścigu (1–5). Działa od następnego wyścigu (przy starcie wyścigu). Przy włączonym kodzie rekord wyścigu nie jest zapisywany (rekord okrążenia tak).", "Sets the number of laps in a race (1–5). Takes effect from the next race (at the race start). While the cheat is on, the race record is not saved (the lap record is).", "Встановлює кількість кіл у гонці (1–5). Діє з наступної гонки (на старті гонки). Поки чит увімкнено, рекорд гонки не зберігається (рекорд кола зберігається)."},
-    {"Statki SI pojawiają się dopiero w pewnej odległości od kamery. Ta opcja zwiększa ten zasięg (100% = jak w grze), więc statki widać z większej odległości. Maksimum (300%) = zawsze: statki i błysk ich silników są rysowane bez limitu odległości, a błysk zawsze w najwyższej jakości. Domyślnie 250%.", "AI ships only appear at a certain distance from the camera. This option increases that range (100% = as in the game), so ships are visible from farther away. Maximum (300%) = always: ships and their engine glow are drawn with no distance limit, and the glow is always at its highest quality. Default 250%.", "Кораблі ШІ з’являються лише на певній відстані від камери. Ця опція збільшує цю дальність (100% = як у грі), тож кораблі видно здалеку. Максимум (300%) = завжди: кораблі та сяйво їхніх двигунів малюються без обмеження відстані, а сяйво завжди в найвищій якості. За замовчуванням 250%."},
-    {"Ogranicza, jakie bronie mogą wypaść z bonusów broni w wyścigu (gracze i SI; bronie drużynowe może dostać dowolny statek).", "Limits which weapons can drop from weapon pickups in a race (players and AI; any ship can get team weapons).", "Обмежує, яка зброя може випасти з бонусів зброї в гонці (гравці та ШІ; командну зброю може отримати будь-який корабель)."},
-    {"Ustaw klawisze sterujące wolną kamerą. Domyślnie: F6 włącza, klawiatura numeryczna porusza, strzałki obracają, F7 w pauzie chowa menu i interfejs do następnego klawisza.", "Set the keys that control the free camera. Default: F6 toggles, the numeric keypad moves, arrows rotate, F7 in the pause hides the menu and HUD until the next key.", "Налаштуйте клавіші керування вільною камерою. За замовчуванням: F6 вмикає, цифрова клавіатура рухає, стрілки обертають, F7 на паузі ховає меню та інтерфейс до наступної клавіші."},
+    {"Liczba okrążeń wyścigu (1-5). Rekord wyścigu nie jest wtedy zapisywany.", "Number of race laps (1-5). The race record is not saved then.", "Кількість кіл гонки (1-5). Рекорд гонки тоді не зберігається."},
+    {"Z jakiej odległości widać statki i błysk ich silników. Oryginał: 100%. Maksimum: zawsze.", "From what distance ships and their engine glow are visible. Original: 100%. Maximum: always.", "З якої відстані видно кораблі та спалах їхніх двигунів. Оригінал: 100%. Максимум: завжди."},
+    {"Wybiera, jakie bronie mogą wypaść z bonusów (gracze i SI).", "Chooses which weapons can drop from pickups (players and AI).", "Обирає, яка зброя може випасти з бонусів (гравці та ШІ)."},
+    {"Klawisze wolnej kamery. Domyślnie: F6 włącza, klawiatura numeryczna porusza, strzałki obracają, F7 chowa interfejs.", "Free camera keys. Default: F6 toggles, numeric keypad moves, arrows rotate, F7 hides the HUD.", "Клавіші вільної камери. За замовчуванням: F6 вмикає, цифрова клавіатура рухає, стрілки обертають, F7 ховає інтерфейс."},
+    {"Maksymalna liczba klatek na sekundę w wyścigu. Oryginał: 30. Skrajnie w prawo: bez limitu.", "Maximum frames per second in a race. Original: 30. Far right: unlimited.", "Максимальна кількість кадрів за секунду в гонці. Оригінал: 30. Крайнє праве положення: без обмеження."},
+    {"Synchronizuje klatki z odświeżaniem monitora (bez rwania obrazu). Oryginał: włączona.", "Syncs frames with the monitor refresh (no screen tearing). Original: on.", "Синхронізує кадри з оновленням монітора (без розриву зображення). Оригінал: увімкнена."},
 };
 static const char* T(const char* pl) {
     if (g_lang == 0) return pl;
@@ -408,7 +415,7 @@ static bool kb_conflict(int p, int in) {   // ten sam klawisz u innego gracza
 
 // --- zapis, flagi dla gry, start ---
 static void wep_save();
-static bool g_fpsm = false, g_spdm = false;   // liczniki na ekranie (fpsmeter, speedmeter w [cheats])
+static bool g_fpsm = false;   // licznik FPS na ekranie (fpsmeter w [cheats])
 static int g_mx = 0, g_my = 0;   // polozenie licznikow (metx, mety; 0 = domyslne; tylko zachowywane, edycja w ini)
 static int g_sd = 250;   // zasieg rysowania statkow w % progu gry (zakladka Obraz; do gry jako shipdraw w sekcji [cheats])
 static bool save_all() {
@@ -439,7 +446,18 @@ static const char* kN64R = "N64Recomp.exe"; static const char* kRSPR = "RSPRecom
 static const char* kN64R = "N64Recomp"; static const char* kRSPR = "RSPRecomp";
 #endif
 
-static void wlog(const std::string& s) { std::lock_guard<std::mutex> l(g_wm); g_log += s; if (g_log.size() > 400000) g_log.erase(0, g_log.size() - 300000); }
+static FILE* g_setup_logf = nullptr;   // setup_log.txt w folderze projektu: pelny log setupu (okno pokazuje tylko koncowke); chroniony g_wm
+static void wlog(const std::string& s) {
+    std::lock_guard<std::mutex> l(g_wm); g_log += s; if (g_log.size() > 400000) g_log.erase(0, g_log.size() - 300000);
+    if (g_setup_logf) { std::fwrite(s.data(), 1, s.size(), g_setup_logf); std::fflush(g_setup_logf); }
+}
+static void setup_log_open(const fs::path& root) {
+    std::lock_guard<std::mutex> l(g_wm);
+    if (g_setup_logf) { std::fclose(g_setup_logf); g_setup_logf = nullptr; }
+    g_setup_logf = std::fopen((root / "setup_log.txt").string().c_str(), "wb");
+    if (g_setup_logf) { const std::time_t t = std::time(nullptr); char tb[64] = {0}; std::strftime(tb, sizeof tb, "%Y-%m-%d %H:%M:%S", std::localtime(&t)); std::fprintf(g_setup_logf, "Wipeout 64 PC Port - setup log (%s)\nFolder: %s\n\n", tb, root.string().c_str()); std::fflush(g_setup_logf); }
+}
+static void setup_log_close() { std::lock_guard<std::mutex> l(g_wm); if (g_setup_logf) { std::fclose(g_setup_logf); g_setup_logf = nullptr; } }
 static void set_st(int i, StepSt s) { std::lock_guard<std::mutex> l(g_wm); g_st[i] = s; }
 static bool step_fail(int i, const std::string& m) { set_st(i, ST_FAIL); wlog(T("\nBLAD: ") + m + "\n"); { std::lock_guard<std::mutex> l(g_wm); if (g_wiz_err.empty()) g_wiz_err = m; } return false; }
 
@@ -665,12 +683,15 @@ static void wiz_main(fs::path rom) {
         wlog(T("\nGotowe. Gra jest skompilowana.\n")); g_wiz_ok = true;
     }
 done:
+    wlog(T("\nPełny log setupu: ") + (root / "setup_log.txt").string() + "\n");
+    setup_log_close();
     g_wiz_run = false;
 }
 static bool start_wizard() {
     g_root = find_root();
     if (g_root.empty()) { show_error(T("Nie znaleziono źródeł gry (folder z recomp.sh) obok launchera.")); return false; }
     if (g_wthr.joinable()) g_wthr.join();
+    setup_log_open(g_root);
     { std::lock_guard<std::mutex> l(g_wm); g_log.clear(); g_wiz_err.clear(); for (auto& s : g_st) s = ST_PENDING; }
     g_wiz_cancel = false; g_wiz_ok = false; g_wiz_run = true; g_wiz_show = true; g_wiz_started = true; g_wiz_err_shown = false;
     g_wthr = std::thread(wiz_main, fs::path(g_cfg.rom));
@@ -890,17 +911,17 @@ static void tab_controls() {
     std::string cur = p.pad == "auto" ? T("Automatycznie (kolejny wolny pad)") : p.pad == "none" ? T("Brak pada") : p.pad;
     for (auto& d : g_padlist) if (d.id == p.pad) cur = d.name + " (" + d.id.substr(d.id.find('#')) + ")";
     const bool pad_open = ImGui::BeginCombo("Pad", cur.c_str());
-    Tip("Pad przypisany do tego gracza. Automatyczny wybiera kolejny wolny pad.");
+    Tip("Pad tego gracza. Automatycznie: kolejny wolny pad.");
     if (pad_open) {
         if (ImGui::Selectable(T("Automatycznie (kolejny wolny pad)"), p.pad == "auto")) p.pad = "auto";
         if (ImGui::Selectable(T("Brak pada"), p.pad == "none")) p.pad = "none";
         for (auto& d : g_padlist) if (ImGui::Selectable((d.name + " " + d.id.substr(d.id.find('#'))).c_str(), p.pad == d.id)) p.pad = d.id;
         ImGui::EndCombo();
     }
-    ImGui::SameLine(); if (Gloss(T("Odśwież pady"))) refresh_pads(); Tip("Ponownie wyszukuje podłączone pady.");
-    ImGui::Checkbox(T("Wibracje"), &p.rumble); Tip("Wibracje pada (Rumble Pak) dla tego gracza.");
+    ImGui::SameLine(); if (Gloss(T("Odśwież pady"))) refresh_pads(); Tip("Wyszukuje podłączone pady.");
+    ImGui::Checkbox(T("Wibracje"), &p.rumble); Tip("Wibracje pada tego gracza (Rumble Pak).");
     ImGui::SetNextItemWidth(220); ImGui::SliderInt(T("Siła wibracji"), &p.rumble_gain, 0, 100, "%d%%");
-    Tip("Siła wibracji pada. Gra domyślnie używa pełnej siły (100%), suwak pozwala ja zmniejszyć.");
+    Tip("Siła wibracji. Oryginał: 100%.");
     ImGui::SameLine();
     if (Gloss(T("Test"), ImVec2(80, 0))) {   // krotka wibracja pada tego gracza
         SDL_GameController* gc = nullptr;
@@ -911,7 +932,7 @@ static void tab_controls() {
         else if (SDL_GameControllerRumble(gc, v, v, 500) != 0) show_error(T("Ten pad nie obsługuje wibracji."));
         else g_msg.clear();
     }
-    Tip("Wibruje padem tego gracza z ustawiona siła.");
+    Tip("Testowa wibracja pada.");
 
     ImGui::Separator();
     if (g_listen >= 0) ImGui::TextColored(ImVec4(1, 0.83f, 0.35f, 1), T("Naciśnij klawisz lub przycisk pada dla: %s%s   (Esc - przerwij, Backspace - %s)"), T(info(g_listen).name), g_seq ? T(" [mapowanie po kolei]") : "", g_seq ? T("pomiń") : T("wyczyść"));
@@ -923,18 +944,19 @@ static void tab_controls() {
     {
         const float bw1 = ImGui::CalcTextSize(T("Przywróć domyślne")).x + ImGui::GetStyle().FramePadding.x * 2, bw2 = ImGui::CalcTextSize(T("Wyczyść klawiaturę")).x + ImGui::GetStyle().FramePadding.x * 2;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (ImGui::GetContentRegionAvail().x - (bw1 + bw2 + ImGui::GetStyle().ItemSpacing.x)) * 0.5f);
-        if (Gloss(T("Przywróć domyślne"))) { Config d = defaults(); for (int i = 0; i < IN_COUNT; i++) p.bind[i] = d.p[g_player].bind[i]; } Tip("Przywraca domyślne przypisania wszystkich przycisków tego gracza.");
-        ImGui::SameLine(); if (Gloss(T("Wyczyść klawiaturę"))) for (auto& b : p.bind) b.erase(std::remove_if(b.begin(), b.end(), [](const std::string& s) { return s.rfind("kb:", 0) == 0; }), b.end()); Tip("Usuwa przypisane klawisze klawiatury tego gracza.");
+        if (Gloss(T("Przywróć domyślne"))) { Config d = defaults(); for (int i = 0; i < IN_COUNT; i++) p.bind[i] = d.p[g_player].bind[i]; } Tip("Przywraca domyślne przyciski tego gracza.");
+        ImGui::SameLine(); if (Gloss(T("Wyczyść klawiaturę"))) for (auto& b : p.bind) b.erase(std::remove_if(b.begin(), b.end(), [](const std::string& s) { return s.rfind("kb:", 0) == 0; }), b.end()); Tip("Usuwa klawisze klawiatury tego gracza.");
     }
     bool warn = false; for (int i = 0; i < IN_COUNT; i++) warn = warn || kb_conflict(g_player, i);
     if (warn) ImGui::TextColored(ImVec4(1, 0.6f, 0.4f, 1), "%s", T("Uwaga: ten sam klawisz jest przypisany też innemu graczowi - obaj beda reagowac."));
     ImGui::EndChild();
 }
 static void tab_video() {
-    const char* fpsL[] = {"60 FPS", T("30 FPS (oryginał)")};
-    int f = g_cfg.fps == 30 ? 1 : 0; ImGui::SetNextItemWidth(250);
-    if (ImGui::Combo(T("Płynność"), &f, fpsL, 2)) g_cfg.fps = f ? 30 : 60;
-    Tip("60 FPS to płynna wersja z interpolacja klatek. 30 FPS to oryginalna liczba klatek gry.");
+    int fl = g_cfg.fps == 0 ? 360 : std::clamp(g_cfg.fps, 35, 360); ImGui::SetNextItemWidth(250);
+    if (ImGui::SliderInt(T("Limit FPS"), &fl, 35, 360, fl >= 360 ? T("bez limitu") : "%d FPS")) g_cfg.fps = fl >= 360 ? 0 : fl;
+    Tip("Maksymalna liczba klatek na sekundę w wyścigu. Oryginał: 30. Skrajnie w prawo: bez limitu.");
+    ImGui::Checkbox(T("Synchronizacja pionowa (V-Sync)"), &g_cfg.vsync);
+    Tip("Synchronizuje klatki z odświeżaniem monitora (bez rwania obrazu). Oryginał: włączona.");
     static const char* rl[] = {"auto", "vulkan", "d3d12"};
 #ifdef _WIN32
     const int nrl = 3;
@@ -944,20 +966,21 @@ static void tab_video() {
 #endif
     int r = g_cfg.renderer == "vulkan" ? 1 : g_cfg.renderer == "d3d12" ? 2 : 0; ImGui::SetNextItemWidth(250);
     if (ImGui::Combo("Renderer", &r, rl, nrl)) g_cfg.renderer = rl[r];
-    Tip("Interfejs graficzny. Auto wybiera najlepszy, Vulkan lub D3D12 wymusza konkretny.");
+    Tip("Interfejs graficzny. Auto wybiera najlepszy.");
     static const int rh[] = {480, 720, 1080, 1440, 2160};
-    static const char* resL[] = {"480p (854x480)", "720p (1280x720)", "1080p (1920x1080)", "1440p (2560x1440)", "4K (3840x2160)"};
-    int s = 1; for (int i = 0; i < 5; i++) if (g_cfg.res_h == rh[i]) s = i;
+    const char* resL[] = {T("Natywna (ekran)"), T("Natywna x2"), "480p (854x480)", "720p (1280x720)", "1080p (1920x1080)", "1440p (2560x1440)", "4K (3840x2160)"};
+    int s = 0;
+    if (g_cfg.res_mode == 1) s = 1;
+    else if (g_cfg.res_mode == 2) { s = 3; for (int i = 0; i < 5; i++) if (g_cfg.res_h == rh[i]) s = 2 + i; }
     ImGui::SetNextItemWidth(250);
-    if (ImGui::Combo(T("Rozdzielczość okna"), &s, resL, 5)) g_cfg.res_h = rh[s];
-    Tip("Wysokość obrazu gry w pikselach (rozmiar okna).");
-    ImGui::Checkbox(T("Pełny ekran"), &g_cfg.fullscreen); Tip("Uruchamia grę na pełnym ekranie. W grze Alt+Enter lub F11 przełącza tryb.");
+    if (ImGui::Combo(T("Rozdzielczość"), &s, resL, 7)) { if (s < 2) g_cfg.res_mode = s; else { g_cfg.res_mode = 2; g_cfg.res_h = rh[s - 2]; } }
+    Tip("Rozdzielczość renderowania obrazu. Oryginał: 320x240. Natywna: jak ekran, x2: dwa razy wyższa.");
+    ImGui::Checkbox(T("Pełny ekran"), &g_cfg.fullscreen); Tip("Gra na pełnym ekranie. W grze Alt+Enter lub F11 przełącza tryb.");
     
-    ImGui::SetNextItemWidth(250); ImGui::SliderInt(T("Dystans rysowania toru"), &g_cfg.draw_sections, 10, 35); Tip("Ile sekcji toru jest rysowanych naraz. Więcej = dalszy widok, ale niższa wydajność.");
-    ImGui::SetNextItemWidth(250); ImGui::SliderInt(T("Zasięg terenu i obiektów wokół toru"), &g_cfg.far_scenery, 100, 300, "%d%%"); Tip("Jak daleko od toru gra rysuje scenerię: budynki, skały, drzewa i inne obiekty tła. 100% = jak w oryginale (ok. 16 sekcji toru), 200% = domyślnie. Działa tylko w grze dla 1 gracza, po uruchomieniu gry z launchera. Więcej = więcej obiektów i niższa wydajność. Przy 250-300% na gęstych torach (3, 5, 6) lista obiektów może się przepełnić i pojedyncze najdalsze obiekty zostaną pominięte.");
-    ImGui::SetNextItemWidth(250); ImGui::SliderInt(T("Zasięg rysowania statków"), &g_sd, 100, 300, g_sd >= 300 ? T("zawsze") : "%d%%"); Tip("Statki SI pojawiają się dopiero w pewnej odległości od kamery. Ta opcja zwiększa ten zasięg (100% = jak w grze), więc statki widać z większej odległości. Maksimum (300%) = zawsze: statki i błysk ich silników są rysowane bez limitu odległości, a błysk zawsze w najwyższej jakości. Domyślnie 250%.");
-    ImGui::Checkbox(T("Licznik FPS"), &g_fpsm); Tip("Pokazuje na ekranie w wyścigu aktualną liczbę klatek na sekundę (napis FPS). Wyświetlany czcionką gry razem z interfejsem, więc znika, gdy interfejs jest schowany (wolna kamera). Położenie można zmienić w w64_launcher.ini, sekcja [cheats]: metx= i mety= (współrzędne 1-320 i 1-240, 0 = domyślne).");
-    ImGui::Checkbox(T("Licznik prędkości statku"), &g_spdm); Tip("Pokazuje na ekranie w wyścigu prędkość statku gracza 1 (napis SPD, jednostki gry: długość wektora prędkości, nie km/h). Rysowany razem z interfejsem.");
+    ImGui::SetNextItemWidth(250); ImGui::SliderInt(T("Dystans rysowania toru"), &g_cfg.draw_sections, 10, 35); Tip("Ile sekcji toru rysuje się naraz. Oryginał: 1 gracz 20-22, 2 graczy 18, 3 graczy 14, 4 graczy 10.");
+    ImGui::SetNextItemWidth(250); ImGui::SliderInt(T("Zasięg terenu i obiektów wokół toru"), &g_cfg.far_scenery, 100, 300, "%d%%"); Tip("Jak daleko od toru gra rysuje scenerię (budynki, skały, drzewa). Oryginał: 100%. W grze wieloosobowej przyrost ponad 100% jest dzielony przez liczbę graczy.");
+    ImGui::SetNextItemWidth(250); ImGui::SliderInt(T("Zasięg rysowania statków"), &g_sd, 100, 300, g_sd >= 300 ? T("zawsze") : "%d%%"); Tip("Z jakiej odległości widać statki i błysk ich silników. Oryginał: 100%. Maksimum: zawsze.");
+    ImGui::Checkbox(T("Licznik FPS"), &g_fpsm); Tip("Pokazuje liczbę klatek na sekundę w wyścigu. Położenie: metx= i mety= w sekcji [cheats] pliku w64_launcher.ini.");
 }
 static std::string pick_rom() {
 #ifdef _WIN32
@@ -979,7 +1002,7 @@ static void tab_game() {
     ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 130);
     if (ImGui::InputText("##rom", buf, sizeof buf)) g_cfg.rom = buf;
     ImGui::SameLine(); if (Gloss(T("Zmień..."), ImVec2(110, 0))) { std::string p = pick_rom(); if (!p.empty()) g_cfg.rom = p; }
-    Tip("Plik ROM używany do uruchamiania gry (ten sam co w setupie).");
+    Tip("Plik ROM, z którego działa gra.");
     std::error_code ec;
     if (!g_cfg.rom.empty() && fs::exists(g_cfg.rom, ec)) ImGui::TextColored(ImVec4(0.5f, 0.9f, 0.6f, 1), "%s", T("Plik znaleziony."));
     ImGui::Spacing();
@@ -1002,8 +1025,8 @@ static void tab_game() {
     ImGui::Spacing(); ImGui::Separator(); ImGui::Spacing();
 
     ImGui::Checkbox(T("Szybki start"), &g_cfg.fast_start); Tip("Pomija ekrany prawne i loga na początku gry.");
-    ImGui::Checkbox(T("Automatyczny zapis"), &g_cfg.autosave); Tip("Zapisuje postęp gry automatycznie, bez ręcznego zapisu w menu gry.");
-    ImGui::Checkbox(T("Automatyczne wczytywanie"), &g_cfg.autoload); Tip("Po starcie gry automatycznie wczytuje ostatni zapis, bez przechodzenia przez menu.");
+    ImGui::Checkbox(T("Automatyczny zapis"), &g_cfg.autosave); Tip("Zapisuje postęp automatycznie. Oryginał: zapis ręczny w menu.");
+    ImGui::Checkbox(T("Automatyczne wczytywanie"), &g_cfg.autoload); Tip("Wczytuje ostatni zapis przy starcie gry. Oryginał: wczytanie ręczne w menu.");
     ImGui::TextDisabled("%s", T("Zapis gry (wipeout64_pak.bin) zostaje obok gry."));
 }
 
@@ -1058,21 +1081,21 @@ static std::string trim_s(std::string s) { while (!s.empty() && std::isspace((un
 struct Cheat { const char* key; const char* name; const char* tip; };
 static const int kNC = 15;
 static const Cheat kCheats[kNC] = {
-    {"energy", "Nieskończona energia", "Tarcza statku nigdy się nie wyczerpuje."},
-    {"time", "Nieskończony czas", "Czas na dojazd do checkpointu nigdy się nie kończy."},
-    {"ammo", "Nieskończone bronie", "Po użyciu broni statek dostaje kolejną, losową."},
-    {"damage", "Podwójne obrażenia", "Bronie zadają dwukrotnie większe obrażenia (Cyclone)."},
-    {"ships", "Odblokuj Piranha II", "Odblokowuje zespół Piranha II (statek bonusowy), bez zaliczania wyzwań."},
-    {"velocitar", "Odblokuj tor Velocitar", "Odblokowuje tor Velocitar."},
-    {"challenges", "Odblokuj wszystkie challenge", "Odblokowuje wszystkie wyzwania (Race, Time Trial, Weapon i Super-Combo, razem ze złotymi) bez zaliczania poprzednich. Nie daje medali i nie zmienia zapisu. Po wyłączeniu stan wraca do wynikającego z medali."},
-    {"night", "Tryb nocny", "Wyłącza niebo (skybox) w grze."},
+    {"energy", "Nieskończona energia", "Tarcza statków graczy nigdy się nie wyczerpuje. Kod z oryginału."},
+    {"time", "Nieskończony czas", "Czas na dojazd do checkpointu nigdy się nie kończy. Kod z oryginału."},
+    {"ammo", "Nieskończone bronie", "Po użyciu broni statek dostaje kolejną, losową. Kod z oryginału."},
+    {"damage", "Podwójne obrażenia", "Bronie zadają dwukrotnie większe obrażenia. Kod z oryginału."},
+    {"ships", "Odblokuj Piranha II", "Odblokowuje zespół Piranha II bez zaliczania wyzwań. Kod z oryginału."},
+    {"velocitar", "Odblokuj tor Velocitar", "Odblokowuje tor Velocitar. Kod z oryginału."},
+    {"challenges", "Odblokuj wszystkie challenge", "Odblokowuje wszystkie wyzwania (także złote) bez zaliczania poprzednich. Nie daje medali ani nie zmienia zapisu."},
+    {"night", "Tryb nocny", "Wyłącza niebo (skybox)."},
     {"ai_freeze", "SI: bez ruchu", "Przeciwnicy sterowani przez SI stoją w miejscu."},
     {"ai_noweapons", "SI: bez broni", "Przeciwnicy sterowani przez SI nie strzelają, ale jeżdżą."},
-    {"hoh", "Heaven or Hell", "Każde otrzymane obrażenie niszczy statek: Twój i przeciwników. Jedno trafienie albo muśnięcie ściany i po wszystkim."},
-    {"floorhug", "Floor Hugger", "Statki nigdy nie odrywają się od toru: grawitacja ciągnie je do powierzchni toru, także na skoczniach i garbach. Dotyczy wszystkich statków."},
-    {"autopilot", "Nieskończony autopilot", "Autopilot nie wyłącza się po czasie (tylko u gracza)."},
-    {"phantompain", "Phantom Pain", "Wszyscy kierowcy SI jeżdżą statkami Piranha II: wygląd, parametry jazdy i broń drużynowa (Stealth)."},
-    {"freecam", "Wolna kamera", "W wyścigu klawisz włącza kamerę, którą latasz swobodnie po torze. Klawisze ustawisz przyciskiem poniżej."}};
+    {"hoh", "Heaven or Hell", "Każde obrażenie niszczy statek (gracza i SI)."},
+    {"floorhug", "Floor Hugger", "Grawitacja zawsze ciągnie statki do toru, także na skoczniach."},
+    {"autopilot", "Nieskończony autopilot", "Autopilot graczy nie wyłącza się po czasie."},
+    {"phantompain", "Phantom Pain", "Wszyscy kierowcy SI jeżdżą Piranha II (wygląd, jazda, broń Stealth)."},
+    {"freecam", "Wolna kamera", "Kamera latająca swobodnie po torze. W grze wieloosobowej zastępuje widok gracza 1."}};
 static bool g_ch[kNC];
 static bool g_spd_on = false;   // g_spd = mnożnik prędkości w %
 static int g_spd = 150;
@@ -1121,7 +1144,7 @@ static void pool_load() {
 }
 static void cheats_load() {
     for (bool& b : g_ch) b = false;
-    g_spd_on = false; g_gs_on = false; g_laps_on = false; g_sd = 250; g_fpsm = false; g_spdm = false; g_mx = 0; g_my = 0;
+    g_spd_on = false; g_gs_on = false; g_laps_on = false; g_sd = 250; g_fpsm = false; g_mx = 0; g_my = 0;
     const auto ini = ini_read();
     if (const auto* sec = ini_find(ini, "cheats")) for (const std::string& l : *sec) {
         const size_t eq = l.find('='); if (eq == std::string::npos) continue;
@@ -1132,7 +1155,6 @@ static void cheats_load() {
         if (k == "gamespeed" && v > 0) { g_gs_on = true; g_gs = std::clamp(v, 25, 200); }
         if (k == "shipdraw") g_sd = v > 0 ? std::clamp(v, 100, 300) : 100;
         if (k == "fpsmeter") g_fpsm = v != 0;
-        if (k == "speedmeter") g_spdm = v != 0;
         if (k == "metx") g_mx = std::clamp(v, 0, 320);
         if (k == "mety") g_my = std::clamp(v, 0, 240);
     }
@@ -1149,7 +1171,6 @@ static void cheats_save() {
     std::snprintf(b, sizeof b, "weaponpool=%u", g_pool_on ? pool_mask() : 0u); ch.push_back(b);
     std::snprintf(b, sizeof b, "shipdraw=%d", g_sd); ch.push_back(b);
     std::snprintf(b, sizeof b, "fpsmeter=%d", g_fpsm ? 1 : 0); ch.push_back(b);
-    std::snprintf(b, sizeof b, "speedmeter=%d", g_spdm ? 1 : 0); ch.push_back(b);
     if (g_mx > 0) { std::snprintf(b, sizeof b, "metx=%d", g_mx); ch.push_back(b); }
     if (g_my > 0) { std::snprintf(b, sizeof b, "mety=%d", g_my); ch.push_back(b); }
     if (g_pool_on) for (int i = 1; i < 20; i++) if (g_pw[i] > 0) { std::snprintf(b, sizeof b, "pw%d=%d", i, g_pw[i]); ch.push_back(b); }
@@ -1224,14 +1245,14 @@ static void legacy_migrate() {
 }
 static void tab_codes() {
     if (ImGui::Checkbox(T("Pozostaw kody odkryte"), &g_codes_keep)) codes_save();
-    Tip("Zakładka Kody zostaje widoczna po ponownym uruchomieniu launchera, bez wpisywania kodu.");
+    Tip("Zakładka Kody pozostaje widoczna po restarcie launchera.");
     ImGui::Separator(); ImGui::Spacing();
     int cbn = 0;
     auto head = [&](const char*) { ImGui::Dummy(ImVec2(0, 2)); cbn = 0; };
     auto cb = [&](int i) { if (cbn % 2) ImGui::SameLine(300); cbn++; ImGui::Checkbox(T(kCheats[i].name), &g_ch[i]); Tip(kCheats[i].tip); };
     head("Odblokowania"); cb(4); cb(5); cb(6);
     head("Bronie"); cb(2); cb(3); cbn = 0;
-    ImGui::Checkbox(T("Pula losowych broni"), &g_pool_on); Tip("Ogranicza, jakie bronie mogą wypaść z bonusów broni w wyścigu (gracze i SI; bronie drużynowe może dostać dowolny statek).");
+    ImGui::Checkbox(T("Pula losowych broni"), &g_pool_on); Tip("Wybiera, jakie bronie mogą wypaść z bonusów (gracze i SI).");
     if (g_pool_on) {
         ImGui::SameLine(300);
         if (Gloss(T("Wybierz bronie..."), ImVec2(0, 0))) ImGui::OpenPopup(T("Bronie losowane po podniesieniu bonusu"));
@@ -1254,26 +1275,26 @@ static void tab_codes() {
         ImGui::EndPopup();
     }
     if (ImGui::Checkbox(T("Wybór broni klawiszami"), &g_wep_on)) { g_wl_w = -1; }
-    Tip("Klawisze, które w wyścigu nadają wybranemu graczowi wybrana broń.");
+    Tip("Klawisze dające graczowi wybraną broń.");
     if (g_wep_on) {
         ImGui::SameLine(300);
         if (Gloss(T("Klawisze wyboru broni..."), ImVec2(0, 0))) { g_wl_w = -1; ImGui::OpenPopup(T("Klawisze wyboru broni")); }
-        Tip("Przypisz klawisze i przyciski pada do poszczególnych broni dla każdego gracza.");
+        Tip("Klawisze i przyciski pada dla poszczególnych broni, osobno dla każdego gracza.");
     }
     head("Statek i wyścig"); cb(0); cb(1); cb(12); cb(10); cb(11); cbn = 0;
-    ImGui::Checkbox(T("Mnożnik prędkości"), &g_spd_on); Tip("Zwiększa prędkość statku gracza. Przy dużych wartościach statek może przenikać przez ściany.");
+    ImGui::Checkbox(T("Mnożnik prędkości"), &g_spd_on); Tip("Zwiększa prędkość statków graczy. Przy dużych wartościach statek może przenikać przez ściany.");
     if (g_spd_on) { ImGui::SameLine(300); ImGui::SetNextItemWidth(180); ImGui::SliderInt("##spd", &g_spd, 110, 300, "%d%%"); }
-    ImGui::Checkbox(T("Liczba okrążeń"), &g_laps_on); Tip("Ustawia liczbę okrążeń wyścigu (1–5). Działa od następnego wyścigu (przy starcie wyścigu). Przy włączonym kodzie rekord wyścigu nie jest zapisywany (rekord okrążenia tak).");
+    ImGui::Checkbox(T("Liczba okrążeń"), &g_laps_on); Tip("Liczba okrążeń wyścigu (1-5). Rekord wyścigu nie jest wtedy zapisywany.");
     if (g_laps_on) { ImGui::SameLine(300); ImGui::SetNextItemWidth(180); ImGui::SliderInt("##laps", &g_laps, 1, 5); }
     head("Przeciwnicy (SI)"); cb(8); cb(9); cb(13);
     head("Świat i kamera"); cb(7); cbn = 0;
-    ImGui::Checkbox(T("Tempo gry"), &g_gs_on); Tip("Zwalnia lub przyspiesza całą grę (100% = normalnie). Poniżej 100% to slow motion, powyżej przyspieszenie; przy dużych wartościach potrzebny jest mocny komputer.");
+    ImGui::Checkbox(T("Tempo gry"), &g_gs_on); Tip("Zwalnia lub przyspiesza całą grę. Oryginał: 100%.");
     if (g_gs_on) { ImGui::SameLine(300); ImGui::SetNextItemWidth(180); ImGui::SliderInt("##gs", &g_gs, 25, 200, "%d%%"); }
     ImGui::Checkbox(T(kCheats[kNC - 1].name), &g_ch[kNC - 1]); Tip(kCheats[kNC - 1].tip);
     if (g_ch[kNC - 1]) {
         ImGui::SameLine(300);
         if (Gloss(T("Klawisze wolnej kamery..."), ImVec2(0, 0))) { g_fc_l = -1; ImGui::OpenPopup(T("Klawisze wolnej kamery")); }
-        Tip("Ustaw klawisze sterujące wolną kamerą. Domyślnie: F6 włącza, klawiatura numeryczna porusza, strzałki obracają, F7 w pauzie chowa menu i interfejs do następnego klawisza.");
+        Tip("Klawisze wolnej kamery. Domyślnie: F6 włącza, klawiatura numeryczna porusza, strzałki obracają, F7 chowa interfejs.");
     }
     if (ImGui::BeginPopupModal(T("Klawisze wolnej kamery"), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove)) {
         ImGui::TextDisabled("%s", T("Lewy klik na polu = przypisz klawisz (Esc - anuluj, Backspace - wyczyść), prawy = więcej opcji."));
@@ -1389,7 +1410,7 @@ int main(int argc, char** argv) {
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) return 1;
     SDL_Window* w = SDL_CreateWindow("Wipeout 64 Recompiled - launcher", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 800, 640, SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
-    SDL_SetWindowMinimumSize(w, 800, 640);   // TODO: docelowy minimalny rozmiar ustalimy ze zrzutu uzytkownika
+    SDL_SetWindowMinimumSize(w, 800, 640);
     SDL_Renderer* r = SDL_CreateRenderer(w, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
     if (!r) r = SDL_CreateRenderer(w, -1, SDL_RENDERER_SOFTWARE);
     if (char* bp = SDL_GetBasePath()) { std::error_code ec0; fs::current_path(bp, ec0); SDL_free(bp); }
@@ -1429,9 +1450,9 @@ int main(int argc, char** argv) {
         }
         ImGui::SetCursorPosY((float)wh - 48);
         if (Gloss(T("Zapisz"), ImVec2(110, 30))) save_all();
-        Tip("Zapisuje ustawienia do pliku konfiguracji.");
+        Tip("Zapisuje ustawienia.");
         ImGui::SameLine(); if (Gloss(T("Domyślne (wszystko)"), ImVec2(160, 30))) { g_cfg = defaults(); }
-        Tip("Przywraca wszystkie ustawienia launchera do wartości domyślnych.");
+        Tip("Przywraca ustawienia domyślne.");
         ImGui::SameLine(); if (Gloss(T("Uruchom grę"), ImVec2(150, 30))) { if (launch_game()) run = false; }
         Tip("Zapisuje ustawienia i uruchamia grę.");
         ImGui::SameLine(); ImGui::TextDisabled("%s", g_msg.c_str());

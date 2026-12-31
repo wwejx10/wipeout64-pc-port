@@ -1066,3 +1066,5 @@ Handler pocisku, 588 instr. po deduplikacji, wejście `a2 = encja` (`s3`) i wcze
 - **Ryzyka [I]:** limit listy sekcji 128 wpisów (§13dr): przy 200% już na torach 3 i 5 lista osiągała 128 (10 z 149 próbek, §13ds), więc przy 250–300% częściej pomijane są pojedyncze najdalsze obiekty (które – zależy od kolejności pętli); więcej obiektów = niższy FPS. Cofnięcie do oryginału: suwak na 100%.
 - **Budowa:** zmiana w `gen_toml.py` ⇒ `.\build_clean.bat --recomp` (potem zwykłe `.\build.bat` wystarczy dla launchera i silnika). Kopie przed zmianą: `*.bak_przed_zasieg_terenu` (`gen_toml.py`, `main.cpp`, `w64_config.h`, `launcher.cpp`).
 - **Test w grze (do wykonania [N]):** 1P, tor 3 lub 5, suwak 100% / 200% / 300%: porównać, jak daleko widać budynki i skały; `w64_obj_diag.txt` (`dlugosc_listy`, `narysowane`) powinien rosnąć z suwakiem, maks. ≤ 128.
+
+**Uwaga (2026-12-30):** ograniczenie „tylko 1 gracz” z §13do/§13dt zostało zniesione, a limit listy 128 podniesiony do 1024 – patrz doc 99.

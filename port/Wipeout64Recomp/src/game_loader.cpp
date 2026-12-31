@@ -37,6 +37,8 @@ void w64_sky_blend(uint8_t*);
 int w64_heap_guard(uint8_t*, recomp_context*, int);
 int w64_heap_foreign(uint32_t);
 void w64_spin_yield(uint8_t*, recomp_context*);
+void w64_sched_wait(uint8_t*, recomp_context*);
+int w64_audio_gate(uint8_t*, recomp_context*);
 void w64_state_log(uint8_t*, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned);
 #define W64_OS(n) void n##_recomp(uint8_t*, recomp_context*);
 #include "w64_host_os.def"
@@ -94,6 +96,8 @@ const W64GameInfo* w64_load_game_module(std::string& err) {
     host.w64_heap_guard = w64_heap_guard;
     host.w64_heap_foreign = w64_heap_foreign;
     host.w64_spin_yield = w64_spin_yield;
+    host.w64_sched_wait = w64_sched_wait;
+    host.w64_audio_gate = w64_audio_gate;
     host.w64_state_log = w64_state_log;
 #define W64_OS(n) host.n##_recomp = n##_recomp;
 #include "w64_host_os.def"

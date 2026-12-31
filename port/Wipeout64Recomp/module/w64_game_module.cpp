@@ -41,6 +41,8 @@ void w64_sky_blend(uint8_t* r) { g_host->w64_sky_blend(r); }
 int w64_heap_guard(uint8_t* r, recomp_context* c, int which) { return g_host->w64_heap_guard(r, c, which); }
 int w64_heap_foreign(uint32_t p) { return g_host->w64_heap_foreign(p); }
 void w64_spin_yield(uint8_t* r, recomp_context* c) { g_host->w64_spin_yield(r, c); }
+void w64_sched_wait(uint8_t* r, recomp_context* c) { g_host->w64_sched_wait(r, c); }
+int w64_audio_gate(uint8_t* r, recomp_context* c) { return g_host->w64_audio_gate(r, c); }
 void w64_state_log(uint8_t* r, unsigned a0, unsigned a1, unsigned a2, unsigned a3, unsigned a4, unsigned a5, unsigned a6, unsigned a7) { g_host->w64_state_log(r, a0, a1, a2, a3, a4, a5, a6, a7); }
 
 #define W64_OS(n) void n##_recomp(uint8_t* r, recomp_context* c) { g_host->n##_recomp(r, c); }

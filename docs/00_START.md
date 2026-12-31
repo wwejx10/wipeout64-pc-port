@@ -141,7 +141,16 @@ Numeracja plików jest stała (odwołania „doc NN" w tekście i kodzie), a pon
 | 89 | [89_watchdog_f12_zapis_karty.md](89_watchdog_f12_zapis_karty.md) | v1.2.2: watchdog zawieszeń także na Linuksie, wyzwalacz „scheduler trzyma zadanie RSP/RDP > 8 s”, stan schedulera w `hang_log.txt`, limit 512 KB, zapis karty pamięci w tle (118 zapisów → 2), porządki; testy i ograniczenia |
 | 90 | [90_sterta_super_combo_2.md](90_sterta_super_combo_2.md) | v1.3: brak miejsca na stercie w Super Combo Challenge 2 (Sokana) – assert „Out of mem: memBase”, przeniesienie sterty wyścigu do 0x80400000 (2 MB) |
 | 91 | [91_plomien_silnikow_si.md](91_plomien_silnikow_si.md) | Błysk silnika statków SI: jak gra go rysuje (analiza) + v1.3: suwak „Zasięg rysowania statków" (max = zawsze) i błysk zawsze w pełnej jakości |
-| 92 | [92_licznik_fps_predkosci.md](92_licznik_fps_predkosci.md) | v1.3: licznik FPS i prędkości statku na ekranie (czcionka gry w HUD-zie, opcje w Obrazie, brak wpływu na grę, położenie metx/mety) |
+| 92 | [92_licznik_fps_predkosci.md](92_licznik_fps_predkosci.md) | v1.3: licznik FPS i prędkości statku na ekranie (czcionka gry w HUD-zie, brak wpływu na grę, położenie metx/mety); **w v1.4 licznik prędkości usunięty**, licznik FPS został (doc 99 §3, doc 100 §5) |
+| 93 | [93_limit_fps_logika_w_czasie_rzeczywistym.md](93_limit_fps_logika_w_czasie_rzeczywistym.md) | Limit FPS 35–360 i bez limitu (suwak), V-Sync, logika 30 Hz w czasie rzeczywistym z interpolacją, łatka N64ModernRuntime_fps |
+| 94 | [94_miganie_i_dzwiek_przy_innym_fps.md](94_miganie_i_dzwiek_przy_innym_fps.md) | Przyczyny migania obrazu (RT64 SkipBuffering) i za szybkiego dźwięku przy VI ≠ 60 Hz, poprawki, pomiary |
+| 95 | [95_rozdzielczosc_i_fps_poza_wyscigiem.md](95_rozdzielczosc_i_fps_poza_wyscigiem.md) | Opcja Rozdzielczość (natywna, natywna x2, stałe), dolny limit 35 FPS, dlaczego poza wyścigiem jest 30 FPS |
+| 96 | [96_wydajnosc_waskie_gardlo.md](96_wydajnosc_waskie_gardlo.md) | Analiza wydajności: kod gry nie jest wąskim gardłem, aktywne czekanie harmonogramu, narzut RT64 na 7 zadań rysowania/klatkę, propozycje usprawnień |
+| 97 | [97_audyt_zaleznosci_od_fps.md](97_audyt_zaleznosci_od_fps.md) | Audyt zależności od FPS: statki/AI/bronie/timery identyczne przy 35–bez limitu; znaleziony błąd: dźwięki z klatek pomijanych (propozycja poprawki) |
+| 99 | [99_tryb_wieloosobowy_i_zasieg_obiektow.md](99_tryb_wieloosobowy_i_zasieg_obiektow.md) | Audyt opcji pod 2–4 graczy (energia, bronie, liczniki, zasięg scenerii), większy bufor listy obiektów i straznik puli macierzy, skrócone opisy launchera |
+| 100 | [100_okna_graczy_na_caly_ekran.md](100_okna_graczy_na_caly_ekran.md) | Okna graczy na cały ekran (stałe, bez opcji w launcherze), HUD wyśrodkowany w oknie (patch RT64): tablica viewportów w ROM-ie, nowe prostokąty okien 2–4P, wąskie czarne odstępy; wycofane „Pełne tory w MP” i licznik prędkości |
+| 101 | [101_wydanie_1_4_przeglad_i_paczki.md](101_wydanie_1_4_przeglad_i_paczki.md) | Wydanie v1.4: przegląd kodu (ostrzeżenia, wyścig danych VI, warunek pauzy RT64), ustalenia z porządkowania (nieaktualny toml, rozjazd docs), logika patchy, składanie i test paczek |
+| 102 | [102_raport_pokrycia_funkcji.md](102_raport_pokrycia_funkcji.md) | Generowany raport pokrycia dokumentacji funkcji (ile funkcji ma opis [V]/[I], ile tylko dane automatyczne), lista funkcji gry do dokończenia; skrypt `tools/coverage.py` |
 
 ## Dane maszynowe i narzędzia
 | plik | zawartość |
@@ -159,6 +168,6 @@ Pseudo-kod funkcji, `db.json` i `docs_wipeout64.zip` są pochodne od ROM-u i nie
 - brak oznaczenia – tylko dane automatyczne (parametry, zwrot, wołane, zmienne).
 
 ## Zakres (szczerze)
-Dla wszystkich 978 funkcji i 2267 zmiennych są dane automatyczne i pseudo-kod. Ręcznie opisanych jest ok. 80 funkcji i ok. 40 zmiennych (rdzeń: start, wątki, pętla gry, stany, wyścig, kamery, pamięć, wejście/wibracje). Reszta (fizyka statków, bronie, AI, HUD, menu, zapis, audio) ma tylko opis automatyczny i wymaga dalszej analizy – narzędzia w `tools/` pozwalają ją prowadzić podsystem po podsystemie.
+Dla wszystkich 982 funkcji (978 w tabeli `04_funkcje.md`) i 2267 zmiennych są dane automatyczne i pseudo-kod. **Aktualny, generowany raport pokrycia: [102_raport_pokrycia_funkcji.md](102_raport_pokrycia_funkcji.md)** (skrypt `tools/coverage.py`). Stan na 31.12.2026: w kodzie gry (607 funkcji) 43 mają w tabeli 04 opis [V] (odczytany z kodu), 42 opis [I] (wniosek), 461 są wymienione w dokumentach analizy (bez znacznika w 04; status [V]/[I]/[?] trzeba sprawdzić w danym doc), a 61 ma tylko dane automatyczne; w obszarze SDK/audio/pak i funkcjach libultra (375) 254 mają tylko dane automatyczne. Analizy docs 58 (zachowanie statku) i 84 (`BuildTrackDL`) są niedokończone. Opisy poziomów to miara dokumentacji, nie dowód poprawności.
 
 Parametry bywają przybliżone (heurystyka: rejestr a0..a3 czytany przed zapisem). Zwrot `T` = funkcja ustawia v0 przed powrotem.

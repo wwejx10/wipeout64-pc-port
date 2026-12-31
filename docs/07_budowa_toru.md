@@ -34,5 +34,5 @@ Bloki leżą w ROM bezpośrednio jeden za drugim (0x418280+0x978C≈0x421A00), c
 Ustawiane w RaceInit @0x80029CA0 (`numPlayers ≥ 2`). Czytane w: `8000F7E0` (wybór wariantu), `8004E008` (animowane tekstury, +1 wpis), `8002D350`/`800339C0` (logika wyścigu: flagi statków 0x40, `D_800C5B7B`), `800459EC` (wartość stanu = 5 zamiast poprzedniej).
 
 ## 5. Wnioski dla portu
-- Brakująca scenografia w MP nie wymaga naprawy renderera; przywrócenie jej = wymuszenie `g_multiFlag=0` przy `TrackLoadChunks` (wariant 1P) przy zachowaniu `numPlayers`. Ryzyko: bufory DL (`func_800164C0`) i pamięć w 4P – wymaga testu; **nie wykonano** [I].
+- Brakująca scenografia w MP nie wymaga naprawy renderera; przywrócenie jej = wymuszenie `g_multiFlag=0` przy `TrackLoadChunks` (wariant 1P) przy zachowaniu `numPlayers`. Ryzyko: bufory DL (`func_800164C0`) i pamięć w 4P – wymaga testu; **próbowano jako opcję launchera „Pełne tory w grze wieloosobowej” – nie dała efektu u użytkownika, wycofana (doc 100 §5)**.
 - Już zaimplementowane: wydłużony dystans rysowania sekcji (hook `0x80017914`).

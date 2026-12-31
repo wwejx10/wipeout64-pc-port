@@ -67,7 +67,6 @@
 #include <dlfcn.h>
 #include <ucontext.h>
 #include <unistd.h>
-static inline unsigned long long GetTickCount64() { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return (unsigned long long)ts.tv_sec * 1000ULL + (unsigned long long)(ts.tv_nsec / 1000000); }
 #endif
 
 #include "render_context.h"
@@ -172,7 +171,16 @@ static ultramodern::renderer::WindowHandle create_window(ultramodern::gfx_callba
 #if defined(RT64_SDL_WINDOW_VULKAN)
     flags |= SDL_WINDOW_VULKAN;
 #endif
-    g_window = SDL_CreateWindow("Wipeout 64 Recompiled", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, (w64_cfg().res_h * 16) / 9, w64_cfg().res_h, flags);
+    // Okno zawsze ok. 90% wysokosci ekranu (16:9); rozdzielczosc obrazu ustawia opcja "Rozdzielczosc" (renderowanie), w pelnym ekranie rozmiar okna nie ma znaczenia.
+    int win_h = 720, win_w = 1280;
+    {
+        SDL_Rect ub;
+        if (SDL_GetDisplayUsableBounds(0, &ub) == 0 && ub.w > 0 && ub.h > 0) {
+            win_h = ub.h * 9 / 10; win_w = win_h * 16 / 9;
+            if (win_w > ub.w * 95 / 100) { win_w = ub.w * 95 / 100; win_h = win_w * 9 / 16; }
+        }
+    }
+    g_window = SDL_CreateWindow("Wipeout 64 Recompiled", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, win_w, win_h, flags);
     if (g_window == nullptr) {
         exit_error("Nie udalo sie utworzyc okna: %s\n", SDL_GetError());
     }
@@ -505,10 +513,33 @@ extern "C" int w64_opt_autoload() { return w64_cfg().autoload ? 1 : 0; }
 extern "C" int w64_opt_fast_start() { return w64_cfg().fast_start ? 1 : 0; }
 extern "C" int w64_opt_draw_sections() { return w64_cfg().draw_sections; }
 extern "C" int w64_opt_autosave() { return w64_cfg().autosave ? 1 : 0; }
+// Limit klatek (launcher: Obraz > Limit FPS; w64_config.ini [video] fps=0 (bez limitu) | 30..360, vsync=0/1). Zwraca docelowa czestotliwosc rysowania w wyscigu (= czestotliwosc watku VI).
+// Z V-Sync: nie wiecej niz odswiezanie monitora (nadmiarowe klatki i tak by czekaly na odswiezanie i narastalo opoznienie); bez V-Sync i bez limitu: 1000 (gorny bezpiecznik).
+// Mnoznik rozdzielczosci wewnetrznej RT64 (krotnosc 240 linii) dla opcji "Rozdzielczosc": tryb 1 (natywna x2) = ok. 2x wysokosci ekranu/okna, tryb 2 = stala wysokosc
+// renderowania res_h (480p..4K), potem obraz jest skalowany do ekranu/okna. 0 = natywna (RT64 dobiera calkowita krotnosc sam). Liczone raz przy tworzeniu renderera
+// (po przelaczeniu pelnego ekranu F11 w trakcie gry wartosc sie nie zmienia).
+extern "C" double w64_opt_res_multiplier() {
+    if (w64_cfg().res_mode == 2) return (double)w64_cfg().res_h / 240.0;
+    if (w64_cfg().res_mode != 1) return 0.0;
+    int h = 0;
+    SDL_DisplayMode dm;
+    if (w64_cfg().fullscreen) { if (SDL_GetDesktopDisplayMode(0, &dm) == 0) h = dm.h; }
+    else if (g_window != nullptr) { int w = 0; SDL_GetWindowSize(g_window, &w, &h); }
+    if (h <= 0) h = 1080;
+    return std::ceil(2.0 * h / 240.0);
+}
+extern "C" int w64_opt_target_rate() {
+    const auto& c = w64_cfg(); int f = c.fps; const int d = (int)ultramodern::get_display_refresh_rate();
+    if (c.vsync) { const int disp = d >= 30 ? d : 60; if (f == 0 || f > disp) f = disp; }
+    else if (f == 0) f = 1000;
+    return std::clamp(f, 20, 1000);
+}
+extern "C" int w64_opt_classic_pacing() { return w64_cfg().classic_pacing ? 1 : 0; }
 // Kody z launchera (zakladka Cheats): sekcja [cheats] w w64_launcher.ini obok exe, linie "nazwa=1". Odswiezany co ~1 s (zmiana bez restartu gry).
 // Numery: 0 night (bez nieba), 1 ai_freeze (SI stoi), 2 energy, 3 time, 4 ammo, 5 damage, 6 ships, 7 velocitar, 8 ai_noweapons (SI nie strzela),
 // 9 laps (liczba okrazen, 0 = wg menu), 10 speed (mnoznik predkosci statku gracza w %, 0 = wylaczony), 11 freecam, 12 challenges (odblokowanie wszystkich wyzwan, bez medali),
 // 13 hoh (Heaven or Hell: kazde obrazenie niszczy statek), 14 autopilot (nieskonczony, tylko gracz), 15 gamespeed (tempo gry w %, 0 = wylaczone), 16 floorhug (Floor Hugger: grawitacja wzdluz normalnej toru), 19 phantompain (statki SI wygladaja jak Piranha II), 18 shipdraw (zasieg rysowania statkow w % progu, 0 = wg gry), 17 weaponpool (maska bitowa broni losowanych po podniesieniu bonusu, bit = numer broni; 0 = wg gry); 20+N (21..39) = waga broni N w tej puli (klucze pw1..pw19 w cheats.txt). Wartosc to liczba z pliku (0 = wylaczone).
+extern "C" { volatile int w64_hud_w4 = 1280; volatile long long w64_hud_mp_ms = 0; }   // szerokosc ekranu w cwiartkach pikseli ramki 4:3 (patrz w64_cheat(104)), czytane przez RT64
 extern "C" { volatile long long w64_pak_screen_ms = 0; }   // ustawiane przez hak menedzera pamieci, czytane przez RT64 (podpowiedz ze strzalkami)
 extern "C" int w64_cheat(int id) {
     if (id == 100) { w64_pak_screen_ms = w64_now_ms(); return 0; }
@@ -520,6 +551,21 @@ extern "C" int w64_cheat(int id) {
         if (t - t0 >= 500) { fps = (int)((n * 1000LL + (t - t0) / 2) / (t - t0)); n = 0; t0 = t; }
         return fps;
     }
+    if (id == 103) {   // okna graczy 2-4 na caly ekran: stale wlaczone (bez opcji w launcherze), hak w func_80034658 (gen_toml.py)
+        static bool logged = false;   // diagnostyka: jedna linia w konsoli przy pierwszym odczycie (brak linii = biblioteka gry bez haka => build_clean.bat --recomp)
+        if (!logged) { logged = true; std::printf("[w64] okna graczy na caly ekran: wlaczone (odczyt z haka okien graczy w grze)\n"); std::fflush(stdout); }
+        return 1;
+    }
+    if (id == 104) {   // szerokosc ekranu w cwiartkach pikseli ramki 4:3 (960 * proporcje okna; 1280 = 4:3 lub tryb klasyczny F10): RT64 (rt64_gbi_extended.cpp, s2dDraw) uzywa jej do ustawienia HUD-u na srodku okna gracza. Wywolywane z haka HUD-u w grze wieloosobowej (gen_toml.py)
+        int w = 0, h = 0;
+        if (g_window != nullptr) SDL_GetWindowSize(g_window, &w, &h);
+        const bool classic = ultramodern::renderer::get_graphics_config().ar_option == ultramodern::renderer::AspectRatio::Manual;
+        int w4 = 1280;
+        if (!classic && w > 0 && h > 0) { w4 = (int)(960.0 * (double)w / (double)h + 0.5); if (w4 < 1280) w4 = 1280; if (w4 > 4000) w4 = 4000; }
+        w64_hud_w4 = w4;
+        w64_hud_mp_ms = w64_now_ms();   // RT64: przyciemnienie pauzy rozciagamy tylko, gdy HUD wieloosobowy jest rysowany (patrz rt64_hud_okna.patch)
+        return w4;
+    }
     if (id == 101) return w64_cfg().far_scenery;   // zasieg terenu/obiektow wokol toru w % (launcher: Obraz), czytany przez haki w func_8001A560 (gen_toml.py) przy budowie list obiektow w RaceInit
     // Pamiec podreczna "duchow" modeli statkow (Stealth u kazdego statku, patrz gen_toml.py): 0x7FFFFFFF = wyczysc, bit 30 = zapisz (k<<24 | adres&0xFFFFFF), bit 29 = odczytaj (k)
     static uint32_t w64_ghost[16];
@@ -527,7 +573,7 @@ extern "C" int w64_cheat(int id) {
     if (id & (1 << 30)) { w64_ghost[(id >> 24) & 15] = 0x80000000u | ((uint32_t)id & 0xFFFFFFu); return 0; }
     if (id & (1 << 29)) return (int)w64_ghost[id & 15];
     static const char* const names[20] = {"night", "ai_freeze", "energy", "time", "ammo", "damage", "ships", "velocitar", "ai_noweapons", "laps", "speed", "freecam", "challenges", "hoh", "autopilot", "gamespeed", "floorhug", "weaponpool", "shipdraw", "phantompain"};
-    static int st[48]; static long long last = -100000;   // 20 fpsmeter, 40 speedmeter, 41 metx, 42 mety (21..39 = wagi broni)
+    static int st[48]; static long long last = -100000;   // 20 fpsmeter, 41 metx, 42 mety (21..39 = wagi broni)
     const long long now = (long long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
     if (now - last > 1000) {
         last = now;
@@ -536,7 +582,7 @@ extern "C" int w64_cheat(int id) {
             const size_t eq = l.find('='); if (eq == std::string::npos) continue;
             const std::string k = l.substr(0, eq); const int val = std::atoi(l.c_str() + eq + 1);
             for (int i = 0; i < 20; i++) if (k == names[i]) st[i] = val;
-            if (k == "fpsmeter") st[20] = val; else if (k == "speedmeter") st[40] = val; else if (k == "metx") st[41] = val; else if (k == "mety") st[42] = val;
+            if (k == "fpsmeter") st[20] = val; else if (k == "metx") st[41] = val; else if (k == "mety") st[42] = val;
             int pwn = 0; if (std::sscanf(k.c_str(), "pw%d", &pwn) == 1 && pwn >= 1 && pwn <= 19) st[20 + pwn] = val; } }   // waga broni w puli (id 21..39)
     }
     return (id >= 0 && id < 48) ? st[id] : 0;
@@ -574,8 +620,11 @@ static std::atomic<size_t> g_last_audio_frames{0};
 
 // Poduszka audio: stala ilosc dzwieku w kolejce SDL ponad to, co "widzi" gra (osAiGetLength).
 // Pochlania wahania czasu dostarczania buforow (gra podaje je co 12-22 ms zamiast rowno co 16 ms).
+extern "C" int w64_opt_target_rate();
 static uint64_t w64_cushion_bytes() {
-    return (uint64_t)output_sample_rate * 40 / 1000 * output_channels * sizeof(float); // 40 ms
+    // Limit ponizej 60 klatek/s: gra dostaje przerwania VI w seriach (przy 30 fps odstepy do ok. 40 ms), wiec bufory audio tez przychodza seriami - wieksza poduszka (100 ms) zapobiega urywaniu.
+    const unsigned ms = (w64_opt_target_rate() < 60) ? 100u : 40u;
+    return (uint64_t)output_sample_rate * ms / 1000 * output_channels * sizeof(float);
 }
 static void queue_samples(int16_t* audio_data, size_t sample_count) {
     g_last_audio_frames.store(sample_count / 2, std::memory_order_relaxed);
@@ -1041,6 +1090,12 @@ int main(int argc, char** argv) {
 
         std::filesystem::path rom_path = !rom_arg.empty() ? std::filesystem::path(rom_arg) : (!w64_cfg().rom.empty() ? std::filesystem::path(w64_cfg().rom) : std::filesystem::path("baserom.z64"));
 
+    {   // V-Sync (launcher: Obraz): RT64 wylacza synchronizacje pionowa, gdy obok gry lezy plik novsync.txt. Plik tworzymy/usuwamy tylko wlasny (znacznik "w64auto").
+        FILE* f = std::fopen("novsync.txt", "rb"); bool ours = false; const bool exists = f != nullptr;
+        if (f) { char b[8] = {0}; const size_t n = std::fread(b, 1, 7, f); (void)n; std::fclose(f); ours = std::strncmp(b, "w64auto", 7) == 0; }
+        if (!w64_cfg().vsync) { if (!exists || ours) { FILE* o = std::fopen("novsync.txt", "wb"); if (o) { std::fputs("w64auto", o); std::fclose(o); } } }
+        else if (ours) std::remove("novsync.txt");
+    }
 #ifdef _WIN32
     timeBeginPeriod(1);
     SDL_setenv("SDL_AUDIODRIVER", "wasapi", true);

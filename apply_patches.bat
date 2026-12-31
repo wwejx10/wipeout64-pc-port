@@ -4,9 +4,10 @@ rem Wymaga git w PATH. Uruchom w glownym folderze repozytorium, po sklonowaniu Z
 setlocal
 cd /d "%~dp0"
 where git >nul 2>nul || (echo Nie znaleziono git. & exit /b 1)
-call :apply rt64 rt64.patch || exit /b 1
-call :apply N64ModernRuntime N64ModernRuntime.patch || exit /b 1
-call :apply N64ModernRuntime N64ModernRuntime_komunikaty.patch || exit /b 1
+rem okna graczy na caly ekran: rt64_hud_okna.patch nakladany po rt64.patch (ten sam plik), gdy jest nalozony, rt64.patch pomijamy
+git -C "%CD%\port\Zelda64Recomp\lib\rt64" apply --reverse --check --ignore-whitespace "%CD%\patches\rt64_hud_okna.patch" >nul 2>nul && (echo rt64: poprawki juz nalozone) || (call :apply rt64 rt64.patch && call :apply rt64 rt64_hud_okna.patch) || exit /b 1
+rem kolejne poprawki dotykaja tych samych plikow, gdy ostatnia (fps) jest nalozona, wczesniejsze pomijamy
+git -C "%CD%\port\Zelda64Recomp\lib\N64ModernRuntime" apply --reverse --check --ignore-whitespace "%CD%\patches\N64ModernRuntime_fps.patch" >nul 2>nul && (echo N64ModernRuntime: poprawki juz nalozone) || (call :apply N64ModernRuntime N64ModernRuntime.patch && call :apply N64ModernRuntime N64ModernRuntime_komunikaty.patch && call :apply N64ModernRuntime N64ModernRuntime_fps.patch) || exit /b 1
 echo GOTOWE: poprawki RT64 i N64ModernRuntime nalozone.
 exit /b 0
 :apply
